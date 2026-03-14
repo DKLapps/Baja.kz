@@ -16,3 +16,10 @@ export async function getBrandBySlug(slug: string) {
     include: { models: { where: { isPublished: true } } },
   });
 }
+
+export async function getProductBrands() {
+  return prisma.productBrand.findMany({
+    where: { isPublished: true },
+    orderBy: { name: "asc" },
+  });
+}
