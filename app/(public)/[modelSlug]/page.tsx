@@ -1,0 +1,161 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { SITE_NAME } from "@/lib/constants";
+import { getModels, getModelBySlug, getModelWithProducts, getModelCategories } from "@/server/queries/models";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { ModelHero } from "@/components/blocks/model-hero";
+import { ProductCard } from "@/components/product/product-card";
+import { Button } from "@/components/ui/button";
+import { Wrench } from "lucide-react";
+
+type ModelPageProps = {
+  params: Promise<{ modelSlug: string }>;
+};
+
+export async function generateStaticParams() {
+  const models = await getModels();
+  return models.map((m) => ({ modelSlug: m.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: ModelPageProps): Promise<Metadata> {
+  const { modelSlug } = await params;
+  const model = await getModelBySlug(modelSlug);
+  if (!model) return { title: "Модель не найдена" };
+
+  return {
+    title: model.seoTitle ?? `${model.displayName} — запчасти и аксессуары | ${SITE_NAME}`,
+    description:
+      model.seoDescription ??
+      `Запчасти и аксессуары для ${model.displayName}. Подвеска, автосвет, защита и тюнинг из США.`,
+  };
+}
+
+export default async function ModelPage({ params }: ModelPageProps) {
+  const { modelSlug } = await params;
+
+  const [model, categories, modelWithProducts] = await Promise.all([
+    getModelBySlug(modelSlug),
+    getModelCategories(modelSlug),
+    getModelWithProducts(modelSlug),
+  ]);
+
+  if (!model) notFound();
+
+  const rawProducts = modelWithProducts?.products ?? [];
+  // Map products to include model info in compatibilities for ProductCard
+  const products = rawProducts.map((p) => ({
+    ...p,
+    compatibilities: p.compatibilities.map((c) => ({
+      ...c,
+      model: { displayName: model.displayName },
+    })),
+  }));
+  const firstCategorySlug = categories[0]?.slug;
+
+  return (
+    <>
+      {/* Hero */}
+      <ModelHero
+        displayName={model.displayName}
+        brandName={model.brand.name}
+        yearFrom={model.yearFrom}
+        yearTo={model.yearTo}
+        shortDescription={model.shortDescription}
+        firstCategorySlug={firstCategorySlug}
+        modelSlug={model.slug}
+      />
+
+      {/* Categories */}
+      {categories.length > 0 && (
+        <section id="categories" className="bg-muted/50 py-16 md:py-20">
+          <div className="mx-auto max-w-7xl px-4 md:px-6">
+            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+              Категории для {model.displayName}
+            </h2>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {categories.map((cat) => (
+                <Link
+                  key={cat.slug}
+                  href={`/${model.slug}/${cat.slug}`}
+                  className="group rounded-xl border border-border bg-card p-6 transition-all hover:border-accent hover:shadow-md"
+                >
+                  <div className="flex size-10 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                    <Wrench className="size-6" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold">{cat.name}</h3>
+                  {cat.subcategories.length > 0 && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {cat.subcategories.map((s) => s.name).join(", ")}
+                    </p>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Featured products */}
+      {products.length > 0 && (
+        <section className="py-16 md:py-20">
+          <div className="mx-auto max-w-7xl px-4 md:px-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+                Товары для {model.displayName}
+              </h2>
+              <Button
+                variant="outline"
+                size="sm"
+                render={<Link href={`/catalog?model=${model.slug}`} />}
+              >
+                Все товары
+              </Button>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {products.slice(0, 8).map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* CTA */}
+      <section className="bg-muted/50 py-16 md:py-20">
+        <div className="mx-auto max-w-7xl px-4 text-center md:px-6">
+          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+            Не нашли нужную деталь?
+          </h2>
+          <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+            Напишите нам в WhatsApp — поможем подобрать запчасти для вашего{" "}
+            {model.displayName}
+          </p>
+          <div className="mt-6">
+            <Button
+              size="lg"
+              className="gap-2"
+              render={
+                <a
+                  href={getWhatsAppUrl(
+                    `Здравствуйте! Ищу запчасти для ${model.displayName}`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+                <svg className="size-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                  <path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492a.5.5 0 0 0 .611.611l4.458-1.495A11.952 11.952 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.387 0-4.592-.838-6.313-2.236l-.44-.367-3.06 1.025 1.025-3.06-.367-.44A9.955 9.955 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z" />
+                </svg>
+                Написать в WhatsApp
+            </Button>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
