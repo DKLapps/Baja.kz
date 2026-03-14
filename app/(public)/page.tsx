@@ -22,11 +22,19 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [featuredProducts, models, categories] = await Promise.all([
-    getFeaturedProducts(),
-    getModels(),
-    getCategories(),
-  ]);
+  let featuredProducts: Awaited<ReturnType<typeof getFeaturedProducts>> = [];
+  let models: Awaited<ReturnType<typeof getModels>> = [];
+  let categories: Awaited<ReturnType<typeof getCategories>> = [];
+
+  try {
+    [featuredProducts, models, categories] = await Promise.all([
+      getFeaturedProducts(),
+      getModels(),
+      getCategories(),
+    ]);
+  } catch {
+    // DB unavailable — render with empty data
+  }
 
   return (
     <>

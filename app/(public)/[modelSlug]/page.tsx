@@ -26,7 +26,12 @@ export async function generateMetadata({
   params,
 }: ModelPageProps): Promise<Metadata> {
   const { modelSlug } = await params;
-  const model = await getModelBySlug(modelSlug);
+  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
+  try {
+    model = await getModelBySlug(modelSlug);
+  } catch {
+    // DB unavailable
+  }
   if (!model) return { title: "Модель не найдена" };
 
   return {
@@ -40,11 +45,19 @@ export async function generateMetadata({
 export default async function ModelPage({ params }: ModelPageProps) {
   const { modelSlug } = await params;
 
-  const [model, categories, modelWithProducts] = await Promise.all([
-    getModelBySlug(modelSlug),
-    getModelCategories(modelSlug),
-    getModelWithProducts(modelSlug),
-  ]);
+  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
+  let categories: Awaited<ReturnType<typeof getModelCategories>> = [];
+  let modelWithProducts: Awaited<ReturnType<typeof getModelWithProducts>> = null;
+
+  try {
+    [model, categories, modelWithProducts] = await Promise.all([
+      getModelBySlug(modelSlug),
+      getModelCategories(modelSlug),
+      getModelWithProducts(modelSlug),
+    ]);
+  } catch {
+    // DB unavailable
+  }
 
   if (!model) notFound();
 

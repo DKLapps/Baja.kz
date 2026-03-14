@@ -35,10 +35,16 @@ export async function generateMetadata({
   params,
 }: ModelCategoryPageProps): Promise<Metadata> {
   const { modelSlug, categorySlug } = await params;
-  const [model, result] = await Promise.all([
-    getModelBySlug(modelSlug),
-    getCategoryForModel(modelSlug, categorySlug),
-  ]);
+  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
+  let result: Awaited<ReturnType<typeof getCategoryForModel>> = null;
+  try {
+    [model, result] = await Promise.all([
+      getModelBySlug(modelSlug),
+      getCategoryForModel(modelSlug, categorySlug),
+    ]);
+  } catch {
+    // DB unavailable
+  }
 
   if (!model || !result) return { title: "Страница не найдена" };
 
@@ -53,10 +59,16 @@ export default async function ModelCategoryPage({
 }: ModelCategoryPageProps) {
   const { modelSlug, categorySlug } = await params;
 
-  const [model, result] = await Promise.all([
-    getModelBySlug(modelSlug),
-    getCategoryForModel(modelSlug, categorySlug),
-  ]);
+  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
+  let result: Awaited<ReturnType<typeof getCategoryForModel>> = null;
+  try {
+    [model, result] = await Promise.all([
+      getModelBySlug(modelSlug),
+      getCategoryForModel(modelSlug, categorySlug),
+    ]);
+  } catch {
+    // DB unavailable
+  }
 
   if (!model || !result) notFound();
 

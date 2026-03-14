@@ -26,7 +26,12 @@ export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  let post: Awaited<ReturnType<typeof getBlogPostBySlug>> = null;
+  try {
+    post = await getBlogPostBySlug(slug);
+  } catch {
+    // DB unavailable
+  }
   if (!post) return {};
 
   return createMetadata({
@@ -39,7 +44,12 @@ export async function generateMetadata({
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  let post: Awaited<ReturnType<typeof getBlogPostBySlug>> = null;
+  try {
+    post = await getBlogPostBySlug(slug);
+  } catch {
+    // DB unavailable
+  }
 
   if (!post) notFound();
 

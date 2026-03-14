@@ -10,7 +10,12 @@ export async function RelatedProducts({
   productId,
   categoryId,
 }: RelatedProductsProps) {
-  const products = await getRelatedProducts(productId, categoryId);
+  let products: Awaited<ReturnType<typeof getRelatedProducts>> = [];
+  try {
+    products = await getRelatedProducts(productId, categoryId);
+  } catch {
+    // DB unavailable
+  }
 
   if (products.length === 0) return null;
 

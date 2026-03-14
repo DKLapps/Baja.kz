@@ -53,18 +53,27 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const search = getParam(params, "search");
   const page = Math.max(1, Number(getParam(params, "page")) || 1);
 
-  const [result, models, categories, productBrands] = await Promise.all([
-    getProducts({
-      modelSlug: modelSlug || undefined,
-      categorySlug: categorySlug || undefined,
-      productBrandSlug: brandSlug || undefined,
-      search: search || undefined,
-      page,
-    }),
-    getModels(),
-    getCategories(),
-    getProductBrands(),
-  ]);
+  let result: Awaited<ReturnType<typeof getProducts>> = { products: [], total: 0, page: 1, pageSize: 12, totalPages: 0 };
+  let models: Awaited<ReturnType<typeof getModels>> = [];
+  let categories: Awaited<ReturnType<typeof getCategories>> = [];
+  let productBrands: Awaited<ReturnType<typeof getProductBrands>> = [];
+
+  try {
+    [result, models, categories, productBrands] = await Promise.all([
+      getProducts({
+        modelSlug: modelSlug || undefined,
+        categorySlug: categorySlug || undefined,
+        productBrandSlug: brandSlug || undefined,
+        search: search || undefined,
+        page,
+      }),
+      getModels(),
+      getCategories(),
+      getProductBrands(),
+    ]);
+  } catch {
+    // DB unavailable
+  }
 
   // Build a dynamic heading based on active filters
   const activeModel = modelSlug
