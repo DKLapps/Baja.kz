@@ -14,6 +14,7 @@ import { HowToOrder } from "@/components/blocks/how-to-order";
 import { BrandCarousel } from "@/components/blocks/brand-carousel";
 import { FaqSection } from "@/components/blocks/faq-section";
 import { SeoTextBlock } from "@/components/blocks/seo-text-block";
+import { QuickInquiryForm } from "@/components/forms/quick-inquiry-form";
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} — Автодетали из США для пикапов и SUV`,
@@ -33,6 +34,19 @@ export default async function HomePage() {
       <ModelSelector models={models} />
       <CategoryGrid categories={categories} />
       <FeaturedProducts products={featuredProducts} />
+
+      <section className="bg-muted/50 py-12 md:py-16">
+        <div className="container mx-auto max-w-lg px-4">
+          <h2 className="mb-6 text-center text-2xl font-bold md:text-3xl">
+            Оставьте заявку
+          </h2>
+          <p className="mb-8 text-center text-muted-foreground">
+            Опишите, какую деталь вы ищете, и мы свяжемся с вами
+          </p>
+          <QuickInquiryForm />
+        </div>
+      </section>
+
       <WhyUs />
       <HowToOrder />
       <BrandCarousel />
