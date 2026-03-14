@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { Wrench, Lightbulb, ArrowUpDown } from "lucide-react";
+
+const CATEGORY_ICONS: Record<string, React.ReactNode> = {
+  suspension: <ArrowUpDown className="size-6" />,
+  lighting: <Lightbulb className="size-6" />,
+  accessories: <Wrench className="size-6" />,
+};
+
+const FALLBACK_CATEGORIES = [
+  {
+    slug: "suspension",
+    name: "Подвеска",
+    description: "Лифт-киты, амортизаторы, рычаги и комплектующие для бездорожья",
+  },
+  {
+    slug: "lighting",
+    name: "Автосвет",
+    description: "LED-балки, фары, противотуманки и дополнительное освещение",
+  },
+  {
+    slug: "accessories",
+    name: "Аксессуары",
+    description: "Бамперы, подножки, багажники и защита кузова",
+  },
+];
+
+type Category = {
+  slug: string;
+  name: string;
+  description: string | null;
+};
+
+interface CategoryGridProps {
+  categories?: Category[];
+}
+
+export function CategoryGrid({ categories }: CategoryGridProps) {
+  const items = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+
+  return (
+    <section className="bg-muted/50 py-16 md:py-20">
+      <div className="mx-auto max-w-7xl px-4 md:px-6">
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+          Категории
+        </h2>
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          {items.slice(0, 3).map((cat) => (
+            <Link
+              key={cat.slug}
+              href={`/catalog?category=${cat.slug}`}
+              className="group rounded-xl border border-border bg-card p-6 transition-all hover:border-accent hover:shadow-md"
+            >
+              <div className="flex size-10 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                {CATEGORY_ICONS[cat.slug] ?? <Wrench className="size-6" />}
+              </div>
+              <h3 className="mt-4 text-base font-semibold">{cat.name}</h3>
+              {cat.description && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {cat.description}
+                </p>
+              )}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
