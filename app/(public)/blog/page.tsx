@@ -3,6 +3,8 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { getBlogPosts } from "@/server/queries/blog";
 import { BlogCard } from "@/components/blog/blog-card";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = createMetadata({
   title: "Блог AutoParts4x4 — статьи о запчастях для пикапов и SUV",
   description:

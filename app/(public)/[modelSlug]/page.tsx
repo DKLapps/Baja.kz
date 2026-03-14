@@ -14,8 +14,12 @@ type ModelPageProps = {
 };
 
 export async function generateStaticParams() {
-  const models = await getModels();
-  return models.map((m) => ({ modelSlug: m.slug }));
+  try {
+    const models = await getModels();
+    return models.map((m) => ({ modelSlug: m.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({

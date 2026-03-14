@@ -14,17 +14,21 @@ type ModelCategoryPageProps = {
 };
 
 export async function generateStaticParams() {
-  const models = await getModels();
-  const params: { modelSlug: string; categorySlug: string }[] = [];
+  try {
+    const models = await getModels();
+    const params: { modelSlug: string; categorySlug: string }[] = [];
 
-  for (const model of models) {
-    const categories = await getModelCategories(model.slug);
-    for (const cat of categories) {
-      params.push({ modelSlug: model.slug, categorySlug: cat.slug });
+    for (const model of models) {
+      const categories = await getModelCategories(model.slug);
+      for (const cat of categories) {
+        params.push({ modelSlug: model.slug, categorySlug: cat.slug });
+      }
     }
-  }
 
-  return params;
+    return params;
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({
