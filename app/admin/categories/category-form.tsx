@@ -1,0 +1,305 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, Trash2 } from "lucide-react";
+import {
+  createCategory,
+  updateCategory,
+} from "@/server/actions/admin/categories";
+
+type SubcategoryItem = {
+  id?: string;
+  name: string;
+  slug: string;
+  description: string;
+  isPublished: boolean;
+};
+
+type CategoryData = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  icon: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  isPublished: boolean;
+  subcategories: SubcategoryItem[];
+};
+
+function slugify(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .trim();
+}
+
+export function CategoryForm({ category }: { category?: CategoryData }) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [name, setName] = useState(category?.name || "");
+  const [slug, setSlug] = useState(category?.slug || "");
+  const [description, setDescription] = useState(category?.description || "");
+  const [icon, setIcon] = useState(category?.icon || "");
+  const [seoTitle, setSeoTitle] = useState(category?.seoTitle || "");
+  const [seoDescription, setSeoDescription] = useState(
+    category?.seoDescription || ""
+  );
+  const [isPublished, setIsPublished] = useState(
+    category?.isPublished ?? false
+  );
+  const [subcategories, setSubcategories] = useState<SubcategoryItem[]>(
+    category?.subcategories || []
+  );
+
+  function handleNameChange(value: string) {
+    setName(value);
+    if (!category) setSlug(slugify(value));
+  }
+
+  function addSubcategory() {
+    setSubcategories([
+      ...subcategories,
+      { name: "", slug: "", description: "", isPublished: true },
+    ]);
+  }
+
+  function updateSubcategory(
+    index: number,
+    field: keyof SubcategoryItem,
+    value: string | boolean
+  ) {
+    setSubcategories(
+      subcategories.map((s, i) =>
+        i === index
+          ? {
+              ...s,
+              [field]: value,
+              ...(field === "name" && !s.id
+                ? { slug: slugify(value as string) }
+                : {}),
+            }
+          : s
+      )
+    );
+  }
+
+  function removeSubcategory(index: number) {
+    setSubcategories(subcategories.filter((_, i) => i !== index));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    const formData = {
+      name,
+      slug,
+      description,
+      icon,
+      seoTitle,
+      seoDescription,
+      isPublished,
+      subcategories,
+    };
+
+    const result = category
+      ? await updateCategory(category.id, formData)
+      : await createCategory(formData);
+
+    if (result && "error" in result && result.error) {
+      setError(result.error);
+      setLoading(false);
+    } else {
+      router.push("/admin/categories");
+      router.refresh();
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Основная информация</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="name">Название *</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="slug">Slug *</Label>
+              <Input
+                id="slug"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="description">Описание</Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="icon">Иконка (имя)</Label>
+            <Input
+              id="icon"
+              value={icon}
+              onChange={(e) => setIcon(e.target.value)}
+              placeholder="Например: Shield"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={isPublished}
+              onChange={(e) => setIsPublished(e.target.checked)}
+              className="size-4 rounded border-gray-300"
+            />
+            Опубликована
+          </label>
+        </CardContent>
+      </Card>
+
+      {/* Subcategories */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-lg">Подкатегории</CardTitle>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addSubcategory}
+          >
+            <Plus className="size-4" />
+            Добавить
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {subcategories.length === 0 && (
+            <p className="text-sm text-gray-500">Нет подкатегорий</p>
+          )}
+          {subcategories.map((sub, i) => (
+            <div key={i} className="rounded-md border p-3 space-y-2">
+              <div className="grid gap-2 sm:grid-cols-3">
+                <Input
+                  value={sub.name}
+                  onChange={(e) =>
+                    updateSubcategory(i, "name", e.target.value)
+                  }
+                  placeholder="Название"
+                />
+                <Input
+                  value={sub.slug}
+                  onChange={(e) =>
+                    updateSubcategory(i, "slug", e.target.value)
+                  }
+                  placeholder="Slug"
+                />
+                <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-1 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={sub.isPublished}
+                      onChange={(e) =>
+                        updateSubcategory(i, "isPublished", e.target.checked)
+                      }
+                    />
+                    Опубликована
+                  </label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => removeSubcategory(i)}
+                  >
+                    <Trash2 className="size-3.5 text-red-500" />
+                  </Button>
+                </div>
+              </div>
+              <Input
+                value={sub.description}
+                onChange={(e) =>
+                  updateSubcategory(i, "description", e.target.value)
+                }
+                placeholder="Описание (необязательно)"
+              />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* SEO */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">SEO</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="seoTitle">SEO заголовок</Label>
+            <Input
+              id="seoTitle"
+              value={seoTitle}
+              onChange={(e) => setSeoTitle(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="seoDescription">SEO описание</Label>
+            <Textarea
+              id="seoDescription"
+              value={seoDescription}
+              onChange={(e) => setSeoDescription(e.target.value)}
+              rows={2}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={loading}>
+          {loading
+            ? "Сохранение..."
+            : category
+            ? "Сохранить"
+            : "Создать категорию"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => router.push("/admin/categories")}
+        >
+          Отмена
+        </Button>
+      </div>
+    </form>
+  );
+}
