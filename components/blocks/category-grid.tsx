@@ -45,7 +45,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
           Категории
         </h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          {items.slice(0, 3).map((cat) => (
+          {items.slice(0, 3).map((cat: { slug: string; name: string; description: string | null }) => (
             <Link
               key={cat.slug}
               href={`/catalog?category=${cat.slug}`}

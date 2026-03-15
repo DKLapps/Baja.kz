@@ -108,7 +108,7 @@ function FilterContent({
       {/* Model filter */}
       <FilterSection
         title="Модель"
-        options={models.map((m) => ({
+        options={models.map((m: FilterOption) => ({
           slug: m.slug,
           label: m.displayName ?? m.name,
         }))}
@@ -119,7 +119,7 @@ function FilterContent({
       {/* Category filter */}
       <FilterSection
         title="Категория"
-        options={categories.map((c) => ({ slug: c.slug, label: c.name }))}
+        options={categories.map((c: FilterOption) => ({ slug: c.slug, label: c.name }))}
         activeSlug={currentCategory}
         onToggle={(slug) => toggleFilter("category", slug)}
       />
@@ -127,7 +127,7 @@ function FilterContent({
       {/* Product brand filter */}
       <FilterSection
         title="Бренд"
-        options={productBrands.map((b) => ({ slug: b.slug, label: b.name }))}
+        options={productBrands.map((b: FilterOption) => ({ slug: b.slug, label: b.name }))}
         activeSlug={currentBrand}
         onToggle={(slug) => toggleFilter("brand", slug)}
       />
@@ -152,7 +152,7 @@ function FilterSection({
     <div>
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       <div className="space-y-1">
-        {options.map((option) => (
+        {options.map((option: { slug: string; label: string }) => (
           <label
             key={option.slug}
             className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted"

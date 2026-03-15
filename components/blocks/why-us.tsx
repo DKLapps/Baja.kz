@@ -31,7 +31,7 @@ export function WhyUs() {
           Почему AutoParts4x4
         </h2>
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-          {VALUE_PROPS.map((item) => (
+          {VALUE_PROPS.map((item: typeof VALUE_PROPS[number]) => (
             <div
               key={item.title}
               className="rounded-xl border border-border bg-card p-5 md:p-6"

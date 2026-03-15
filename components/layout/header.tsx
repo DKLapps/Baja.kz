@@ -15,7 +15,7 @@ export function Header() {
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((link) => (
+          {NAV_LINKS.map((link: typeof NAV_LINKS[number]) => (
             <Link
               key={link.href}
               href={link.href}

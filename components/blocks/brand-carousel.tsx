@@ -15,7 +15,7 @@ export function BrandCarousel() {
           Бренды
         </h2>
         <div className="mt-8 flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible lg:grid-cols-6">
-          {BRANDS.map((brand) => (
+          {BRANDS.map((brand: string) => (
             <div
               key={brand}
               className="flex shrink-0 items-center justify-center rounded-xl border border-border bg-card px-6 py-4 text-sm font-semibold whitespace-nowrap md:px-4"

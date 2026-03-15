@@ -55,7 +55,7 @@ export function MobileNav() {
           <nav className="flex flex-1 flex-col overflow-y-auto">
             {/* Main nav links */}
             <div className="flex flex-col py-2">
-              {NAV_LINKS.map((link) => (
+              {NAV_LINKS.map((link: typeof NAV_LINKS[number]) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -74,7 +74,7 @@ export function MobileNav() {
               <span className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Популярные модели
               </span>
-              {MODEL_LINKS.map((link) => (
+              {MODEL_LINKS.map((link: typeof MODEL_LINKS[number]) => (
                 <Link
                   key={link.href}
                   href={link.href}

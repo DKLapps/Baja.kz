@@ -29,7 +29,7 @@ export function HowToOrder() {
           Как заказать
         </h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-3 lg:gap-6">
-          {STEPS.map((step) => (
+          {STEPS.map((step: typeof STEPS[number]) => (
             <div
               key={step.number}
               className="relative rounded-xl border border-border bg-card p-6"

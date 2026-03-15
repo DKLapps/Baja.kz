@@ -22,7 +22,7 @@ export function ModelSelector({ models }: ModelSelectorProps) {
           Выберите модель
         </h2>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {models.map((model) => {
+          {models.map((model: Model) => {
             const yearLabel = model.yearFrom
               ? model.yearTo
                 ? `${model.yearFrom}–${model.yearTo}`

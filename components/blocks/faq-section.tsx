@@ -39,7 +39,7 @@ export function FaqSection() {
           Часто задаваемые вопросы
         </h2>
         <div className="mt-8 space-y-3">
-          {FAQ_ITEMS.map((item) => (
+          {FAQ_ITEMS.map((item: typeof FAQ_ITEMS[number]) => (
             <details
               key={item.question}
               className="group rounded-xl border border-border bg-card"

@@ -148,7 +148,7 @@ export function ProductForm({
   );
 
   const filteredSubcategories = subcategories.filter(
-    (s) => s.categoryId === categoryId
+    (s: Subcategory) => s.categoryId === categoryId
   );
 
   function handleNameChange(value: string) {
@@ -173,8 +173,8 @@ export function ProductForm({
   }
 
   function removeImage(index: number) {
-    const next = images.filter((_, i) => i !== index);
-    if (next.length > 0 && !next.some((img) => img.isPrimary)) {
+    const next = images.filter((_: ImageItem, i: number) => i !== index);
+    if (next.length > 0 && !next.some((img: ImageItem) => img.isPrimary)) {
       next[0].isPrimary = true;
     }
     setImages(next);
@@ -182,7 +182,7 @@ export function ProductForm({
 
   function setPrimaryImage(index: number) {
     setImages(
-      images.map((img, i) => ({ ...img, isPrimary: i === index }))
+      images.map((img: ImageItem, i: number) => ({ ...img, isPrimary: i === index }))
     );
   }
 
@@ -206,14 +206,14 @@ export function ProductForm({
     value: string
   ) {
     setCompatibilities(
-      compatibilities.map((c, i) =>
+      compatibilities.map((c: CompatibilityItem, i: number) =>
         i === index ? { ...c, [field]: value } : c
       )
     );
   }
 
   function removeCompatibility(index: number) {
-    setCompatibilities(compatibilities.filter((_, i) => i !== index));
+    setCompatibilities(compatibilities.filter((_: CompatibilityItem, i: number) => i !== index));
   }
 
   function addAttribute() {
@@ -229,12 +229,12 @@ export function ProductForm({
     value: string
   ) {
     setAttributes(
-      attributes.map((a, i) => (i === index ? { ...a, [field]: value } : a))
+      attributes.map((a: AttributeItem, i: number) => (i === index ? { ...a, [field]: value } : a))
     );
   }
 
   function removeAttribute(index: number) {
-    setAttributes(attributes.filter((_, i) => i !== index));
+    setAttributes(attributes.filter((_: AttributeItem, i: number) => i !== index));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -332,7 +332,7 @@ export function ProductForm({
                 className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
               >
                 <option value="">— Не выбран —</option>
-                {productBrands.map((b) => (
+                {productBrands.map((b: ProductBrand) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
                   </option>
@@ -354,7 +354,7 @@ export function ProductForm({
                 className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
               >
                 <option value="">— Выберите —</option>
-                {categories.map((c) => (
+                {categories.map((c: Category) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
@@ -370,7 +370,7 @@ export function ProductForm({
                 className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
               >
                 <option value="">— Не выбрана —</option>
-                {filteredSubcategories.map((s) => (
+                {filteredSubcategories.map((s: Subcategory) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
@@ -477,7 +477,7 @@ export function ProductForm({
           </div>
           {images.length > 0 && (
             <div className="space-y-2">
-              {images.map((img, i) => (
+              {images.map((img: ImageItem, i: number) => (
                 <div
                   key={i}
                   className="flex items-center gap-2 rounded-md border p-2 text-sm"
@@ -520,12 +520,12 @@ export function ProductForm({
           {compatibilities.length === 0 && (
             <p className="text-sm text-gray-500">Нет записей о совместимости</p>
           )}
-          {compatibilities.map((compat, i) => {
+          {compatibilities.map((compat: CompatibilityItem, i: number) => {
             const filteredModels = models.filter(
-              (m) => m.brandId === compat.brandId
+              (m: Model) => m.brandId === compat.brandId
             );
             const filteredGenerations = generations.filter(
-              (g) => g.modelId === compat.modelId
+              (g: Generation) => g.modelId === compat.modelId
             );
             return (
               <div
@@ -540,7 +540,7 @@ export function ProductForm({
                   className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm"
                 >
                   <option value="">Марка</option>
-                  {brands.map((b) => (
+                  {brands.map((b: Brand) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
                     </option>
@@ -554,7 +554,7 @@ export function ProductForm({
                   className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm"
                 >
                   <option value="">Модель</option>
-                  {filteredModels.map((m) => (
+                  {filteredModels.map((m: Model) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>
@@ -568,7 +568,7 @@ export function ProductForm({
                   className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm"
                 >
                   <option value="">Поколение</option>
-                  {filteredGenerations.map((g) => (
+                  {filteredGenerations.map((g: Generation) => (
                     <option key={g.id} value={g.id}>
                       {g.name}
                     </option>
@@ -634,7 +634,7 @@ export function ProductForm({
           {attributes.length === 0 && (
             <p className="text-sm text-gray-500">Нет характеристик</p>
           )}
-          {attributes.map((attr, i) => (
+          {attributes.map((attr: AttributeItem, i: number) => (
             <div key={i} className="flex items-center gap-2">
               <Input
                 value={attr.name}

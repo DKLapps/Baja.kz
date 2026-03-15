@@ -18,8 +18,8 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   const allItems = [{ label: "Главная", href: "/" }, ...items];
 
   const jsonLdItems = allItems
-    .filter((item) => item.href)
-    .map((item) => ({
+    .filter((item: { label: string; href?: string }) => item.href)
+    .map((item: { label: string; href?: string }) => ({
       name: item.label,
       url: `${SITE_URL}${item.href}`,
     }));
@@ -38,7 +38,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
       <JsonLd data={createBreadcrumbJsonLd(jsonLdItems)} />
       <Breadcrumb className="mb-4">
         <BreadcrumbList>
-          {allItems.map((item, index) => {
+          {allItems.map((item: { label: string; href?: string }, index: number) => {
             const isLast = index === allItems.length - 1;
             return (
               <BreadcrumbItem key={index}>

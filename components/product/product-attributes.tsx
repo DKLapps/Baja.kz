@@ -27,7 +27,7 @@ export function ProductAttributes({ attributes }: ProductAttributesProps) {
           </tr>
         </thead>
         <tbody>
-          {attributes.map((attr) => (
+          {attributes.map((attr: Attribute) => (
             <tr
               key={attr.id}
               className="border-b border-border/50 even:bg-muted/30"

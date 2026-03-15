@@ -24,7 +24,7 @@ export function createProductJsonLd(product: {
     description: product.description ?? undefined,
     sku: product.sku ?? undefined,
     url: `${SITE_URL}/catalog/${product.slug}`,
-    image: product.images?.map((i) => i.url),
+    image: product.images?.map((i: { url: string }) => i.url),
     ...(product.price != null && {
       offers: {
         "@type": "Offer",
@@ -42,7 +42,7 @@ export function createFaqJsonLd(
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: items.map((item) => ({
+    mainEntity: items.map((item: { question: string; answer: string }) => ({
       "@type": "Question",
       name: item.question,
       acceptedAnswer: {
@@ -59,7 +59,7 @@ export function createBreadcrumbJsonLd(
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
+    itemListElement: items.map((item: { name: string; url: string }, index: number) => ({
       "@type": "ListItem",
       position: index + 1,
       name: item.name,

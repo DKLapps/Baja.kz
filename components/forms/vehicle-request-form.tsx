@@ -48,7 +48,7 @@ export function VehicleRequestForm({
     resolver: zodResolver(vehicleRequestSchema) as any,
   });
 
-  const selectedBrand = brands.find((b) => b.id === selectedBrandId);
+  const selectedBrand = brands.find((b: Brand) => b.id === selectedBrandId);
   const filteredModels = selectedBrand?.models ?? [];
 
   async function onSubmit(data: VehicleRequest) {
@@ -131,7 +131,7 @@ export function VehicleRequestForm({
             })}
           >
             <option value="">Выберите марку</option>
-            {brands.map((brand) => (
+            {brands.map((brand: Brand) => (
               <option key={brand.id} value={brand.id}>
                 {brand.name}
               </option>
@@ -148,7 +148,7 @@ export function VehicleRequestForm({
             {...register("modelId")}
           >
             <option value="">Выберите модель</option>
-            {filteredModels.map((model) => (
+            {filteredModels.map((model: { id: string; name: string }) => (
               <option key={model.id} value={model.id}>
                 {model.name}
               </option>
@@ -181,7 +181,7 @@ export function VehicleRequestForm({
             {...register("categoryId")}
           >
             <option value="">Выберите категорию</option>
-            {categories.map((cat) => (
+            {categories.map((cat: Category) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}
               </option>

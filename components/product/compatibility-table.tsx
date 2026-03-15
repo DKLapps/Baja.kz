@@ -41,7 +41,7 @@ export function CompatibilityTable({ compatibilities }: CompatibilityTableProps)
           </tr>
         </thead>
         <tbody>
-          {compatibilities.map((c) => (
+          {compatibilities.map((c: Compatibility) => (
             <tr
               key={c.id}
               className="border-b border-border/50 transition-colors even:bg-muted/30 hover:bg-muted/50"

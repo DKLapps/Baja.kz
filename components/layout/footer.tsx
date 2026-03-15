@@ -56,7 +56,7 @@ export function Footer() {
               Модели
             </h3>
             <ul className="space-y-2">
-              {modelLinks.map((link) => (
+              {modelLinks.map((link: typeof modelLinks[number]) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -75,7 +75,7 @@ export function Footer() {
               Категории
             </h3>
             <ul className="space-y-2">
-              {categoryLinks.map((link) => (
+              {categoryLinks.map((link: typeof categoryLinks[number]) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -94,7 +94,7 @@ export function Footer() {
               Информация
             </h3>
             <ul className="space-y-2">
-              {infoLinks.map((link) => (
+              {infoLinks.map((link: typeof infoLinks[number]) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}

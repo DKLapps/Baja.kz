@@ -16,7 +16,7 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
           Популярные товары
         </h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((product) => (
+          {products.map((product: FeaturedProduct) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>
