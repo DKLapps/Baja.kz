@@ -50,7 +50,7 @@ export default async function AdminCategoriesPage() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {categories.map((cat) => (
+              {categories.map((cat: typeof categories[number]) => (
                 <tr key={cat.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium">{cat.name}</td>
                   <td className="px-4 py-3 text-gray-500">{cat.slug}</td>

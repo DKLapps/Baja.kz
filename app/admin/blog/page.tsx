@@ -47,7 +47,7 @@ export default async function AdminBlogPage() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {posts.map((post) => (
+              {posts.map((post: typeof posts[number]) => (
                 <tr key={post.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium">{post.title}</td>
                   <td className="px-4 py-3 text-gray-500">

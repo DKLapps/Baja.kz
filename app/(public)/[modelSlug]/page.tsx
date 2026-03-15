@@ -93,7 +93,7 @@ export default async function ModelPage({ params }: ModelPageProps) {
               Категории для {model.displayName}
             </h2>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((cat) => (
+              {categories.map((cat: typeof categories[number]) => (
                 <Link
                   key={cat.slug}
                   href={`/${model.slug}/${cat.slug}`}
@@ -132,7 +132,7 @@ export default async function ModelPage({ params }: ModelPageProps) {
               </Button>
             </div>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {products.slice(0, 8).map((product) => (
+              {products.slice(0, 8).map((product: typeof products[number]) => (
                 <ProductCard key={product.slug} product={product} />
               ))}
             </div>

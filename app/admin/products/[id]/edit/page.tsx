@@ -72,7 +72,7 @@ export default async function EditProductPage({ params }: { params: Params }) {
     isNew: product.isNew,
     seoTitle: product.seoTitle,
     seoDescription: product.seoDescription,
-    images: product.images.map((img) => ({
+    images: product.images.map((img: typeof product.images[number]) => ({
       url: img.url,
       alt: img.alt || "",
       isPrimary: img.isPrimary,

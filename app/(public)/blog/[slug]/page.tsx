@@ -16,7 +16,7 @@ interface BlogPostPageProps {
 export async function generateStaticParams() {
   try {
     const posts = await getBlogPosts();
-    return posts.map((post) => ({ slug: post.slug }));
+    return posts.map((post: typeof posts[number]) => ({ slug: post.slug }));
   } catch {
     return [];
   }

@@ -31,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     ]);
 
-    const modelPages: MetadataRoute.Sitemap = models.map((model) => ({
+    const modelPages: MetadataRoute.Sitemap = models.map((model: typeof models[number]) => ({
       url: `${SITE_URL}/models/${model.slug}`,
       lastModified: new Date(),
       changeFrequency: "weekly",
@@ -39,8 +39,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
 
     // Model + category combo pages
-    const modelCategoryPages: MetadataRoute.Sitemap = models.flatMap((model) =>
-      categories.map((category) => ({
+    const modelCategoryPages: MetadataRoute.Sitemap = models.flatMap((model: typeof models[number]) =>
+      categories.map((category: typeof categories[number]) => ({
         url: `${SITE_URL}/models/${model.slug}/${category.slug}`,
         lastModified: new Date(),
         changeFrequency: "weekly" as const,
@@ -48,14 +48,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }))
     );
 
-    const productPages: MetadataRoute.Sitemap = products.map((product) => ({
+    const productPages: MetadataRoute.Sitemap = products.map((product: typeof products[number]) => ({
       url: `${SITE_URL}/catalog/${product.slug}`,
       lastModified: product.updatedAt,
       changeFrequency: "weekly",
       priority: 0.6,
     }));
 
-    const blogPages: MetadataRoute.Sitemap = blogPosts.map((post) => ({
+    const blogPages: MetadataRoute.Sitemap = blogPosts.map((post: typeof blogPosts[number]) => ({
       url: `${SITE_URL}/blog/${post.slug}`,
       lastModified: post.updatedAt,
       changeFrequency: "monthly",

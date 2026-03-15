@@ -36,7 +36,7 @@ export default async function BlogPage() {
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((post) => (
+          {posts.map((post: typeof posts[number]) => (
             <BlogCard
               key={post.id}
               title={post.title}

@@ -49,7 +49,7 @@ export default async function AdminModelsPage() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {models.map((model) => (
+              {models.map((model: typeof models[number]) => (
                 <tr key={model.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium">{model.displayName}</td>
                   <td className="px-4 py-3">{model.brand.name}</td>

@@ -125,7 +125,7 @@ export default async function ModelCategoryPage({
             >
               Все
             </Badge>
-            {subcategories.map((sub) => (
+            {subcategories.map((sub: typeof subcategories[number]) => (
               <Badge
                 key={sub.slug}
                 variant="outline"

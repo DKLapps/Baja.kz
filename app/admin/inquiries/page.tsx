@@ -95,7 +95,7 @@ export default async function AdminInquiriesPage({
               </tr>
             </thead>
             <tbody className="divide-y">
-              {inquiries.map((inq) => (
+              {inquiries.map((inq: typeof inquiries[number]) => (
                 <tr key={inq.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium">
                     {inq.name || "—"}
