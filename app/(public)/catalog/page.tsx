@@ -111,7 +111,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </p>
         )}
 
-        <div className="mt-6 flex gap-8">
+        <div className="mt-6 flex flex-col lg:flex-row lg:gap-8">
           <Suspense fallback={null}>
             <FilterSidebar
               models={models}
