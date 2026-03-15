@@ -75,10 +75,10 @@ export default function ContactsPage() {
               <div>
                 <p className="font-medium">Email</p>
                 <a
-                  href="mailto:info@autoparts4x4.kz"
+                  href="mailto:info@baja.kz"
                   className="text-sm text-accent hover:underline"
                 >
-                  info@autoparts4x4.kz
+                  info@baja.kz
                 </a>
               </div>
             </div>

@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
                 name="email"
                 type="email"
                 required
-                placeholder="admin@autoparts4x4.kz"
+                placeholder="admin@baja.kz"
               />
             </div>
             <div className="space-y-2">

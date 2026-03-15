@@ -20,7 +20,7 @@ export default function TermsPage() {
       <div className="prose prose-neutral max-w-none dark:prose-invert prose-sm">
         <p>
           Настоящие Условия использования (далее — «Условия») регулируют порядок
-          использования сайта autoparts4x4.kz (далее — «Сайт») и оказания услуг
+          использования сайта baja.kz (далее — «Сайт») и оказания услуг
           компанией AutoParts4x4 (далее — «Компания»). Используя Сайт, вы
           соглашаетесь с настоящими Условиями.
         </p>
@@ -131,7 +131,7 @@ export default function TermsPage() {
         <h2>9. Контакты</h2>
         <p>
           По вопросам, связанным с настоящими Условиями, обращайтесь: email
-          info@autoparts4x4.kz или через страницу «Контакты».
+          info@baja.kz или через страницу «Контакты».
         </p>
 
         <p className="text-xs text-muted-foreground">

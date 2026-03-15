@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@autoparts4x4.kz";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@baja.kz";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 const JWT_SECRET = new TextEncoder().encode(
   process.env.REVALIDATE_SECRET || "secret-key"
