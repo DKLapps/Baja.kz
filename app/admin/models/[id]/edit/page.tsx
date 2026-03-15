@@ -43,7 +43,7 @@ export default async function EditModelPage({ params }: { params: Params }) {
     seoTitle: model.seoTitle,
     seoDescription: model.seoDescription,
     isPublished: model.isPublished,
-    generations: model.generations.map((g) => ({
+    generations: model.generations.map((g: typeof model.generations[number]) => ({
       id: g.id,
       name: g.name,
       slug: g.slug,

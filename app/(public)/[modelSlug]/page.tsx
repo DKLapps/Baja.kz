@@ -16,7 +16,7 @@ type ModelPageProps = {
 export async function generateStaticParams() {
   try {
     const models = await getModels();
-    return models.map((m) => ({ modelSlug: m.slug }));
+    return models.map((m: { slug: string }) => ({ modelSlug: m.slug }));
   } catch {
     return [];
   }
@@ -105,7 +105,7 @@ export default async function ModelPage({ params }: ModelPageProps) {
                   <h3 className="mt-4 text-base font-semibold">{cat.name}</h3>
                   {cat.subcategories.length > 0 && (
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {cat.subcategories.map((s) => s.name).join(", ")}
+                      {cat.subcategories.map((s: { name: string }) => s.name).join(", ")}
                     </p>
                   )}
                 </Link>

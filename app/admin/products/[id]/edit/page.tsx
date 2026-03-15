@@ -78,7 +78,7 @@ export default async function EditProductPage({ params }: { params: Params }) {
       isPrimary: img.isPrimary,
       sortOrder: img.sortOrder,
     })),
-    compatibilities: product.compatibilities.map((c) => ({
+    compatibilities: product.compatibilities.map((c: typeof product.compatibilities[number]) => ({
       brandId: c.brandId,
       modelId: c.modelId,
       generationId: c.generationId || "",
@@ -86,7 +86,7 @@ export default async function EditProductPage({ params }: { params: Params }) {
       yearTo: c.yearTo ? String(c.yearTo) : "",
       compatibilityNotes: c.compatibilityNotes || "",
     })),
-    attributes: product.attributes.map((a) => ({
+    attributes: product.attributes.map((a: typeof product.attributes[number]) => ({
       name: a.name,
       value: a.value,
       sortOrder: a.sortOrder,

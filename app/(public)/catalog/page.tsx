@@ -77,10 +77,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
   // Build a dynamic heading based on active filters
   const activeModel = modelSlug
-    ? models.find((m) => m.slug === modelSlug)
+    ? models.find((m: { slug: string; displayName: string }) => m.slug === modelSlug)
     : null;
   const activeCategory = categorySlug
-    ? categories.find((c) => c.slug === categorySlug)
+    ? categories.find((c: { slug: string; name: string }) => c.slug === categorySlug)
     : null;
 
   let heading = "Каталог автодеталей";

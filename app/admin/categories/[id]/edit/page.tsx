@@ -33,7 +33,7 @@ export default async function EditCategoryPage({
     seoTitle: category.seoTitle,
     seoDescription: category.seoDescription,
     isPublished: category.isPublished,
-    subcategories: category.subcategories.map((s) => ({
+    subcategories: category.subcategories.map((s: typeof category.subcategories[number]) => ({
       id: s.id,
       name: s.name,
       slug: s.slug,
