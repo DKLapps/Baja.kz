@@ -25,7 +25,7 @@ export async function RelatedProducts({
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
           Похожие товары
         </h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {products.map((product: typeof products[number]) => (
             <ProductCard key={product.slug} product={product} />
           ))}

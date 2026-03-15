@@ -63,7 +63,7 @@ export function ProductGrid({
 
   return (
     <div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {products.map((product: Product) => (
           <ProductCard key={product.slug} product={product} />
         ))}
@@ -71,35 +71,33 @@ export function ProductGrid({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-2">
+        <nav className="mt-8 flex items-center justify-center gap-3">
           {page > 1 ? (
             <Button
               variant="outline"
-              size="sm"
               render={<Link href={buildPageUrl(page - 1, baseUrl, otherParams)} />}
             >
               Назад
             </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled>
+            <Button variant="outline" disabled>
               Назад
             </Button>
           )}
 
-          <span className="px-3 text-sm text-muted-foreground">
+          <span className="px-2 text-sm font-medium text-muted-foreground">
             {page} / {totalPages}
           </span>
 
           {page < totalPages ? (
             <Button
               variant="outline"
-              size="sm"
               render={<Link href={buildPageUrl(page + 1, baseUrl, otherParams)} />}
             >
               Вперёд
             </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled>
+            <Button variant="outline" disabled>
               Вперёд
             </Button>
           )}

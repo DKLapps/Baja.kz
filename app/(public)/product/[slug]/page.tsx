@@ -10,6 +10,7 @@ import { ProductAttributes } from "@/components/product/product-attributes";
 import { RelatedProducts } from "@/components/product/related-products";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { StickyProductCta } from "@/components/product/sticky-product-cta";
 
 export const revalidate = 3600;
 
@@ -207,12 +208,22 @@ export default async function ProductPage({ params }: ProductPageProps) {
       </section>
 
       {/* Related products */}
-      <Suspense fallback={null}>
-        <RelatedProducts
-          productId={product.id}
-          categoryId={product.categoryId}
-        />
-      </Suspense>
+      <div className="pb-20 md:pb-0">
+        <Suspense fallback={null}>
+          <RelatedProducts
+            productId={product.id}
+            categoryId={product.categoryId}
+          />
+        </Suspense>
+      </div>
+
+      {/* Sticky mobile CTA */}
+      <StickyProductCta
+        productName={product.name}
+        price={product.price?.toString() ?? null}
+        priceType={product.priceType}
+        currency={product.currency}
+      />
     </>
   );
 }

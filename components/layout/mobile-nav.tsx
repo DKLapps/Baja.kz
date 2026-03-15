@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Phone, ChevronRight, ShoppingBag, Truck, Info, MessageCircle } from "lucide-react";
+import { Menu, X, Phone, ChevronRight, ShoppingBag, Truck, Info, MessageCircle, Search } from "lucide-react";
 import { NAV_LINKS, SITE_NAME } from "@/lib/constants";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -72,6 +72,19 @@ export function MobileNav() {
 
           {/* Scrollable content */}
           <nav className="flex-1 overflow-y-auto overscroll-contain">
+            {/* Search */}
+            <div className="px-4 pt-3 pb-1">
+              <form action="/catalog" className="relative">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  name="search"
+                  placeholder="Поиск запчастей..."
+                  className="h-11 w-full rounded-xl border border-border bg-muted/50 pl-10 pr-4 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-1 focus:ring-accent"
+                />
+              </form>
+            </div>
+
             {/* Main navigation */}
             <div className="px-2 pt-2">
               {NAV_LINKS.map((link: typeof NAV_LINKS[number]) => (

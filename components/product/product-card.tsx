@@ -44,18 +44,18 @@ export function ProductCard({ product }: ProductCardProps) {
       className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-all hover:border-accent hover:shadow-md"
     >
       {/* Image */}
-      <div className="relative aspect-[4/3] w-full bg-muted">
+      <div className="relative aspect-square w-full bg-muted sm:aspect-[4/3]">
         {primaryImage ? (
           <Image
             src={primaryImage.url}
             alt={primaryImage.alt ?? product.name}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover transition-transform group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
-            <svg className="size-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <svg className="size-8 sm:size-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0 22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25 2.25 0 0 0 3.75 21Z" />
             </svg>
           </div>
@@ -63,42 +63,42 @@ export function ProductCard({ product }: ProductCardProps) {
       </div>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4">
         {product.productBrand && (
-          <span className="text-xs font-medium text-muted-foreground">
+          <span className="text-[11px] font-medium text-muted-foreground sm:text-xs">
             {product.productBrand.name}
           </span>
         )}
-        <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug">
+        <h3 className="mt-0.5 line-clamp-2 text-xs font-semibold leading-snug sm:mt-1 sm:text-sm">
           {product.name}
         </h3>
 
         {compatLabel && (
-          <Badge variant="secondary" className="mt-2 w-fit text-[11px]">
+          <Badge variant="secondary" className="mt-1.5 hidden w-fit text-[11px] sm:inline-flex">
             {compatLabel}
           </Badge>
         )}
 
-        <div className="mt-auto pt-3">
+        <div className="mt-auto pt-2 sm:pt-3">
           {product.priceType === "fixed" && product.price ? (
-            <span className="text-base font-bold">{formatPrice(product.price)}</span>
+            <span className="text-sm font-bold sm:text-base">{formatPrice(product.price)}</span>
           ) : (
             <Badge variant="outline" className="text-[11px]">
-              Цена по запросу
+              По запросу
             </Badge>
           )}
 
-          <div className="mt-2">
+          <div className="mt-1 sm:mt-2">
             <Badge
               variant={product.status === "in_stock" ? "default" : "secondary"}
-              className="text-[11px]"
+              className="text-[10px] sm:text-[11px]"
             >
               {product.status === "in_stock" ? "В наличии" : "Под заказ"}
             </Badge>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
+        <div className="mt-3 hidden items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90 sm:flex">
           Подробнее
         </div>
       </div>

@@ -39,17 +39,17 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
   const items = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
 
   return (
-    <section className="bg-muted/50 py-16 md:py-20">
+    <section className="bg-muted/50 py-10 md:py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
           Категории
         </h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {items.slice(0, 3).map((cat: { slug: string; name: string; description: string | null }) => (
             <Link
               key={cat.slug}
               href={`/catalog?category=${cat.slug}`}
-              className="group rounded-xl border border-border bg-card p-6 transition-all hover:border-accent hover:shadow-md"
+              className="group rounded-xl border border-border bg-card p-4 transition-all hover:border-accent hover:shadow-md sm:p-6"
             >
               <div className="flex size-10 items-center justify-center rounded-lg bg-accent/10 text-accent">
                 {CATEGORY_ICONS[cat.slug] ?? <Wrench className="size-6" />}

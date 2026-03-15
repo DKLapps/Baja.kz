@@ -16,7 +16,7 @@ export function ModelSelector({ models }: ModelSelectorProps) {
   if (models.length === 0) return null;
 
   return (
-    <section className="py-16 md:py-20">
+    <section className="py-10 md:py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
           Выберите модель

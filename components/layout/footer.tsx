@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { SITE_NAME, SITE_DESCRIPTION } from "@/lib/constants";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { FooterSection } from "./footer-section";
 
 const modelLinks = [
   { label: "Ford Raptor", href: "/ford-raptor" },
@@ -31,10 +32,10 @@ const infoLinks = [
 export function Footer() {
   return (
     <footer className="bg-header-bg text-header-foreground">
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-6">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 md:px-6">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
           {/* Column 1 — Company */}
-          <div className="space-y-4">
+          <div className="space-y-4 pb-4 sm:pb-0">
             <Link href="/" className="text-lg font-bold tracking-tight">
               {SITE_NAME}
             </Link>
@@ -51,10 +52,7 @@ export function Footer() {
           </div>
 
           {/* Column 2 — Модели */}
-          <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider">
-              Модели
-            </h3>
+          <FooterSection title="Модели">
             <ul className="space-y-2">
               {modelLinks.map((link: typeof modelLinks[number]) => (
                 <li key={link.href}>
@@ -67,13 +65,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterSection>
 
           {/* Column 3 — Категории */}
-          <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider">
-              Категории
-            </h3>
+          <FooterSection title="Категории">
             <ul className="space-y-2">
               {categoryLinks.map((link: typeof categoryLinks[number]) => (
                 <li key={link.href}>
@@ -86,13 +81,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterSection>
 
           {/* Column 4 — Информация */}
-          <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider">
-              Информация
-            </h3>
+          <FooterSection title="Информация">
             <ul className="space-y-2">
               {infoLinks.map((link: typeof infoLinks[number]) => (
                 <li key={link.href}>
@@ -105,11 +97,11 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterSection>
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 border-t border-header-muted/20 pt-6">
+        <div className="mt-8 border-t border-header-muted/20 pt-6 sm:mt-12">
           <div className="flex flex-col items-center justify-between gap-4 text-xs text-header-muted sm:flex-row">
             <p>&copy; 2026 {SITE_NAME}. Все права защищены.</p>
             <div className="flex gap-4">
