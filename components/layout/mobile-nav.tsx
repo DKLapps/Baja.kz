@@ -1,109 +1,133 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, Phone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
-import { Separator } from "@/components/ui/separator";
+import { usePathname } from "next/navigation";
+import { Menu, X, Phone, ChevronRight, ShoppingBag, Truck, Info, MessageCircle } from "lucide-react";
 import { NAV_LINKS, SITE_NAME } from "@/lib/constants";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 const MODEL_LINKS = [
-  { label: "Ford Raptor", href: "/catalog?model=raptor" },
-  { label: "Ford Bronco", href: "/catalog?model=bronco" },
-  { label: "Toyota Tacoma", href: "/catalog?model=tacoma" },
-  { label: "Toyota Tundra", href: "/catalog?model=tundra" },
-  { label: "Dodge RAM", href: "/catalog?model=ram" },
-  { label: "Chevrolet Silverado", href: "/catalog?model=silverado" },
+  { label: "Ford Raptor", href: "/catalog?model=ford-raptor" },
+  { label: "Ford Bronco", href: "/catalog?model=ford-bronco" },
+  { label: "Toyota Tacoma", href: "/catalog?model=toyota-tacoma" },
+  { label: "Toyota 4Runner", href: "/catalog?model=toyota-4runner" },
+  { label: "Dodge Ram", href: "/catalog?model=dodge-ram" },
+  { label: "Chevrolet Silverado", href: "/catalog?model=chevrolet-silverado" },
+  { label: "Cadillac Escalade", href: "/catalog?model=cadillac-escalade" },
 ];
+
+const NAV_ICONS: Record<string, React.ReactNode> = {
+  "/catalog": <ShoppingBag className="size-5" />,
+  "/about": <Info className="size-5" />,
+  "/delivery": <Truck className="size-5" />,
+  "/contacts": <MessageCircle className="size-5" />,
+};
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
-  function close() {
+  // Close on route change
+  useEffect(() => {
     setOpen(false);
-  }
+  }, [pathname]);
+
+  // Lock body scroll when open
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   return (
     <div className="md:hidden">
-      <Button
-        variant="ghost"
-        size="icon"
+      <button
         onClick={() => setOpen(true)}
         aria-label="Открыть меню"
-        className="text-header-foreground hover:bg-white/10"
+        className="flex size-10 items-center justify-center rounded-lg text-header-foreground transition-colors hover:bg-white/10"
       >
         <Menu className="size-5" />
-      </Button>
+      </button>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetHeader className="border-b px-4 py-4">
-            <SheetTitle className="text-lg font-bold">{SITE_NAME}</SheetTitle>
-            <SheetDescription className="sr-only">
-              Навигация по сайту
-            </SheetDescription>
-          </SheetHeader>
+      {/* Fullscreen overlay */}
+      {open && (
+        <div className="fixed inset-0 z-[100] flex flex-col bg-background">
+          {/* Header */}
+          <div className="flex h-14 items-center justify-between border-b border-border px-4">
+            <span className="text-lg font-bold tracking-tight">{SITE_NAME}</span>
+            <button
+              onClick={() => setOpen(false)}
+              aria-label="Закрыть меню"
+              className="flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-muted"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
 
-          <nav className="flex flex-1 flex-col overflow-y-auto">
-            {/* Main nav links */}
-            <div className="flex flex-col py-2">
+          {/* Scrollable content */}
+          <nav className="flex-1 overflow-y-auto overscroll-contain">
+            {/* Main navigation */}
+            <div className="px-2 pt-2">
               {NAV_LINKS.map((link: typeof NAV_LINKS[number]) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  onClick={close}
-                  className="px-4 py-3 text-base font-medium text-foreground transition-colors hover:bg-muted"
+                  className="flex items-center gap-4 rounded-xl px-4 py-3.5 text-base font-medium transition-colors hover:bg-muted active:bg-muted"
                 >
-                  {link.label}
+                  <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    {NAV_ICONS[link.href] || <ShoppingBag className="size-5" />}
+                  </span>
+                  <span className="flex-1">{link.label}</span>
+                  <ChevronRight className="size-4 text-muted-foreground" />
                 </Link>
               ))}
             </div>
 
-            <Separator />
+            {/* Divider */}
+            <div className="mx-4 my-3 border-t border-border" />
 
-            {/* Model quick links */}
-            <div className="flex flex-col py-2">
-              <span className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {/* Popular models */}
+            <div className="px-4">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Популярные модели
-              </span>
-              {MODEL_LINKS.map((link: typeof MODEL_LINKS[number]) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={close}
-                  className="px-4 py-2.5 text-sm text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {MODEL_LINKS.map((link: typeof MODEL_LINKS[number]) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="rounded-xl border border-border px-3 py-3 text-sm font-medium transition-colors hover:bg-muted active:bg-muted"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
             </div>
 
-            <Separator />
-
-            {/* WhatsApp button */}
-            <div className="p-4">
-              <a
-                href={getWhatsAppUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={close}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90"
-              >
-                <Phone className="size-4" />
-                Написать в WhatsApp
-              </a>
-            </div>
+            {/* Divider */}
+            <div className="mx-4 my-3 border-t border-border" />
           </nav>
-        </SheetContent>
-      </Sheet>
+
+          {/* Sticky bottom CTA */}
+          <div className="border-t border-border bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <a
+              href={getWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-accent py-4 text-base font-semibold text-accent-foreground transition-colors hover:bg-accent/90 active:bg-accent/80"
+            >
+              <Phone className="size-5" />
+              Написать в WhatsApp
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
