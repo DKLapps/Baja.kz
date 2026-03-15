@@ -75,9 +75,9 @@ export default async function ModelCategoryPage({
   const { category, products: rawProducts } = result;
 
   // Map products to include model info in compatibilities for ProductCard
-  const products = rawProducts.map((p) => ({
+  const products = rawProducts.map((p: typeof rawProducts[number]) => ({
     ...p,
-    compatibilities: p.compatibilities.map((c) => ({
+    compatibilities: p.compatibilities.map((c: typeof p.compatibilities[number]) => ({
       ...c,
       model: { displayName: model.displayName },
     })),
