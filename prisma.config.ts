@@ -3,7 +3,10 @@ import { defineConfig } from "prisma/config";
 
 export default defineConfig({
   schema: path.join(__dirname, "prisma", "schema.prisma"),
+  migrations: {
+    seed: "npx tsx prisma/seed.ts",
+  },
   datasource: {
-    url: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/autoparts4x4",
+    url: process.env.DATABASE_URL ?? "postgresql://dauletkydrali@localhost:5432/autoparts4x4",
   },
 });

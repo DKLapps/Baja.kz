@@ -8,7 +8,7 @@ const globalForPrisma = globalThis as unknown as {
 function createPrismaClient() {
   const connectionString =
     process.env.DATABASE_URL ??
-    "postgresql://postgres:postgres@localhost:5432/autoparts4x4";
+    "postgresql://dauletkydrali@localhost:5432/autoparts4x4";
 
   const adapter = new PrismaPg({ connectionString });
   return new PrismaClient({ adapter });
