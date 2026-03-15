@@ -84,13 +84,14 @@ export default async function ModelCategoryPage({
   }));
 
   // Get subcategories that have products
-  const subcategories = Array.from(
-    new Map(
-      rawProducts
-        .filter((p: typeof rawProducts[number]) => p.subcategory)
-        .map((p: typeof rawProducts[number]) => [p.subcategory!.slug, p.subcategory!] as const)
-    ).values()
-  );
+  type SubcategoryType = NonNullable<typeof rawProducts[number]["subcategory"]>;
+  const subcatMap = new Map<string, SubcategoryType>();
+  for (const p of rawProducts) {
+    if (p.subcategory) {
+      subcatMap.set(p.subcategory.slug, p.subcategory);
+    }
+  }
+  const subcategories = Array.from(subcatMap.values());
 
   return (
     <section className="py-8 md:py-12">
