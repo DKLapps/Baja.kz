@@ -57,7 +57,7 @@ export function MobileNav() {
 
       {/* Fullscreen overlay */}
       {open && (
-        <div className="fixed inset-0 z-[100] flex flex-col bg-background">
+        <div className="fixed inset-0 z-[100] flex flex-col bg-background text-foreground">
           {/* Header */}
           <div className="flex h-14 items-center justify-between border-b border-border px-4">
             <span className="text-lg font-bold tracking-tight">{SITE_NAME}</span>
