@@ -87,8 +87,8 @@ export default async function ModelCategoryPage({
   const subcategories = Array.from(
     new Map(
       rawProducts
-        .filter((p) => p.subcategory)
-        .map((p) => [p.subcategory!.slug, p.subcategory!])
+        .filter((p: typeof rawProducts[number]) => p.subcategory)
+        .map((p: typeof rawProducts[number]) => [p.subcategory!.slug, p.subcategory!] as const)
     ).values()
   );
 
