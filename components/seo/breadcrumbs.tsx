@@ -36,7 +36,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
     <>
       <JsonLd data={createBreadcrumbJsonLd(jsonLdItems)} />
-      <Breadcrumb className="mb-4">
+      <Breadcrumb className="mb-4 hidden md:block">
         <BreadcrumbList>
           {allItems.map((item: { label: string; href?: string }, index: number) => {
             const isLast = index === allItems.length - 1;

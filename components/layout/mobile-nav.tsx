@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, X, Phone, ChevronRight, ShoppingBag, Truck, Info, MessageCircle, Search } from "lucide-react";
-import { NAV_LINKS, SITE_NAME } from "@/lib/constants";
+import { NAV_LINKS } from "@/lib/constants";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 const MODEL_LINKS = [
@@ -60,7 +61,13 @@ export function MobileNav() {
         <div className="fixed inset-0 z-[100] flex flex-col bg-background text-foreground">
           {/* Header */}
           <div className="flex h-14 items-center justify-between border-b border-border px-4">
-            <span className="text-lg font-bold tracking-tight">{SITE_NAME}</span>
+            <Image
+              src="/images/logo.svg"
+              alt="Baja"
+              width={90}
+              height={34}
+              className="h-7 w-auto"
+            />
             <button
               onClick={() => setOpen(false)}
               aria-label="Закрыть меню"

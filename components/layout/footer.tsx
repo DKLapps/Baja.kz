@@ -1,6 +1,7 @@
 import Link from "next/link";
+import Image from "next/image";
 import { MessageCircle } from "lucide-react";
-import { SITE_NAME, SITE_DESCRIPTION } from "@/lib/constants";
+import { SITE_DESCRIPTION } from "@/lib/constants";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { FooterSection } from "./footer-section";
 
@@ -36,15 +37,21 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
           {/* Column 1 — Company */}
           <div className="space-y-4 pb-4 sm:pb-0">
-            <Link href="/" className="text-lg font-bold tracking-tight">
-              {SITE_NAME}
+            <Link href="/" className="inline-block">
+              <Image
+                src="/images/logo.svg"
+                alt="Baja"
+                width={100}
+                height={37}
+                className="h-8 w-auto"
+              />
             </Link>
             <p className="text-sm text-header-muted">{SITE_DESCRIPTION}</p>
             <a
               href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm text-header-muted transition-colors hover:text-amber-400"
+              className="inline-flex items-center gap-2 text-sm text-header-muted transition-colors hover:text-accent"
             >
               <MessageCircle className="size-4" />
               WhatsApp
@@ -58,7 +65,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-header-muted transition-colors hover:text-amber-400"
+                    className="text-sm text-header-muted transition-colors hover:text-accent"
                   >
                     {link.label}
                   </Link>
@@ -74,7 +81,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-header-muted transition-colors hover:text-amber-400"
+                    className="text-sm text-header-muted transition-colors hover:text-accent"
                   >
                     {link.label}
                   </Link>
@@ -90,7 +97,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-header-muted transition-colors hover:text-amber-400"
+                    className="text-sm text-header-muted transition-colors hover:text-accent"
                   >
                     {link.label}
                   </Link>
@@ -103,17 +110,17 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-8 border-t border-header-muted/20 pt-6 sm:mt-12">
           <div className="flex flex-col items-center justify-between gap-4 text-xs text-header-muted sm:flex-row">
-            <p>&copy; 2026 {SITE_NAME}. Все права защищены.</p>
+            <p>&copy; 2026 Baja. Все права защищены.</p>
             <div className="flex gap-4">
               <Link
                 href="/privacy-policy"
-                className="transition-colors hover:text-amber-400"
+                className="transition-colors hover:text-accent"
               >
                 Политика конфиденциальности
               </Link>
               <Link
                 href="/terms"
-                className="transition-colors hover:text-amber-400"
+                className="transition-colors hover:text-accent"
               >
                 Условия использования
               </Link>

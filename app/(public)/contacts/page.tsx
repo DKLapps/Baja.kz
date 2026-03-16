@@ -57,9 +57,9 @@ export default function ContactsPage() {
 
             {/* Email */}
             <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent/10">
                 <svg
-                  className="size-5 text-blue-600"
+                  className="size-5 text-accent"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -85,9 +85,9 @@ export default function ContactsPage() {
 
             {/* Режим работы */}
             <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent/10">
                 <svg
-                  className="size-5 text-amber-600"
+                  className="size-5 text-accent"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"

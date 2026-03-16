@@ -96,8 +96,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Breadcrumb-like top area */}
-      <div className="bg-muted/30">
+      {/* Breadcrumb-like top area — hidden on mobile, back button handles navigation */}
+      <div className="hidden bg-muted/30 md:block">
         <div className="mx-auto max-w-7xl px-4 py-3 text-xs text-muted-foreground md:px-6">
           <span>Каталог</span>
           <span className="mx-1.5">/</span>

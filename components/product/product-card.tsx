@@ -90,8 +90,8 @@ export function ProductCard({ product }: ProductCardProps) {
 
           <div className="mt-1 sm:mt-2">
             <Badge
-              variant={product.status === "in_stock" ? "default" : "secondary"}
-              className="text-[10px] sm:text-[11px]"
+              variant="secondary"
+              className={`text-[10px] sm:text-[11px] ${product.status === "in_stock" ? "bg-emerald-500/15 text-emerald-400" : ""}`}
             >
               {product.status === "in_stock" ? "В наличии" : "Под заказ"}
             </Badge>

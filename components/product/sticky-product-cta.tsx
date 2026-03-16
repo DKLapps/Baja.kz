@@ -32,14 +32,14 @@ export function StickyProductCta({ productName, price, priceType, currency }: St
           {priceType === "fixed" && price ? (
             <span className="text-lg font-bold">{formatPrice(price, currency)}</span>
           ) : (
-            <span className="text-sm font-medium text-amber-600">Цена по запросу</span>
+            <span className="text-sm font-medium text-accent">Цена по запросу</span>
           )}
         </div>
         <a
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-amber-600 active:bg-amber-700"
+          className="flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 active:bg-accent/80"
         >
           <MessageCircle className="size-4" />
           WhatsApp

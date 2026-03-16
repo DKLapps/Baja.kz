@@ -67,14 +67,14 @@ export function ProductInfo({ product }: ProductInfoProps) {
           variant={product.status === "in_stock" ? "default" : "secondary"}
           className={
             product.status === "in_stock"
-              ? "bg-green-600/15 text-green-700 dark:bg-green-500/20 dark:text-green-400"
-              : "bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400"
+              ? "bg-emerald-500/15 text-emerald-400"
+              : "bg-muted text-muted-foreground"
           }
         >
           {product.status === "in_stock" ? "В наличии" : "Под заказ"}
         </Badge>
         {product.isNew && (
-          <Badge className="bg-blue-600/15 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400">
+          <Badge className="bg-accent/15 text-accent">
             Новинка
           </Badge>
         )}
@@ -85,7 +85,7 @@ export function ProductInfo({ product }: ProductInfoProps) {
         {product.priceType === "fixed" && product.price ? (
           <span>{formatPrice(product.price, product.currency)}</span>
         ) : (
-          <span className="text-amber-600 dark:text-amber-400">
+          <span className="text-accent">
             Цена по запросу
           </span>
         )}
@@ -120,7 +120,7 @@ export function ProductInfo({ product }: ProductInfoProps) {
       <div className="flex flex-col gap-3 pt-2 sm:flex-row">
         <Button
           size="lg"
-          className="gap-2 bg-amber-500 text-white hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700"
+          className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90"
           render={
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" />
           }

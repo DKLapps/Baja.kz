@@ -203,7 +203,7 @@ export function VehicleRequestForm({
         type="submit"
         size="lg"
         disabled={isSubmitting}
-        className="w-full bg-amber-500 text-white hover:bg-amber-600"
+        className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
       >
         {isSubmitting ? "Отправка..." : "Отправить заявку"}
       </Button>
