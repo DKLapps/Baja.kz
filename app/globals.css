@@ -105,3 +105,10 @@ body {
     @apply font-sans;
   }
 }
+
+/* Push WhatsApp FAB above sticky product CTA bar on mobile */
+@media (max-width: 767px) {
+  body:has([data-sticky-cta]) a[aria-label="Написать в WhatsApp"].fixed {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
+  }
+}

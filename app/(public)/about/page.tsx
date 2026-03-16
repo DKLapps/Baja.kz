@@ -3,9 +3,9 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { QuickInquiryForm } from "@/components/forms/quick-inquiry-form";
 
 export const metadata = createMetadata({
-  title: "О компании AutoParts4x4 — автодетали из США для пикапов и SUV",
+  title: "О компании Baja — автодетали из США для пикапов и SUV",
   description:
-    "AutoParts4x4 — импорт оригинальных запчастей и аксессуаров из США для пикапов и внедорожников. Прямые поставки от производителей в Казахстан и СНГ.",
+    "Baja — импорт оригинальных запчастей и аксессуаров из США для пикапов и внедорожников. Прямые поставки от производителей в Казахстан и СНГ.",
   path: "/about",
 });
 
@@ -15,12 +15,12 @@ export default function AboutPage() {
       <Breadcrumbs items={[{ label: "О компании" }]} />
 
       <h1 className="mb-8 text-3xl font-bold tracking-tight md:text-4xl">
-        О компании AutoParts4x4
+        О компании Baja
       </h1>
 
       <div className="prose prose-neutral max-w-none dark:prose-invert">
         <p>
-          <strong>AutoParts4x4</strong> — это специализированный магазин
+          <strong>Baja</strong> — это специализированный магазин
           оригинальных автозапчастей и аксессуаров из США для пикапов и
           внедорожников. Мы работаем напрямую с ведущими американскими
           производителями и дистрибьюторами, обеспечивая нашим клиентам доступ к

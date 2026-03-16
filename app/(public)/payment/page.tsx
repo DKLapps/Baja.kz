@@ -2,9 +2,9 @@ import { createMetadata } from "@/lib/metadata";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export const metadata = createMetadata({
-  title: "Оплата — способы оплаты заказа в AutoParts4x4",
+  title: "Оплата — способы оплаты заказа в Baja",
   description:
-    "Способы оплаты заказов в AutoParts4x4: банковский перевод, оплата картой. Безопасные и удобные способы оплаты автозапчастей из США.",
+    "Способы оплаты заказов в Baja: банковский перевод, оплата картой. Безопасные и удобные способы оплаты автозапчастей из США.",
   path: "/payment",
 });
 

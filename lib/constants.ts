@@ -1,4 +1,4 @@
-export const SITE_NAME = "AutoParts4x4";
+export const SITE_NAME = "Baja";
 export const SITE_DESCRIPTION = "Автодетали из США для пикапов и SUV";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const WHATSAPP_PHONE = process.env.WHATSAPP_PHONE || "";

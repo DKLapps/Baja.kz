@@ -1,7 +1,6 @@
 "use client";
 
-import { MessageCircle } from "lucide-react";
-import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { Share2 } from "lucide-react";
 
 type StickyProductCtaProps = {
   productName: string;
@@ -22,11 +21,28 @@ function formatPrice(price: unknown, currency: string | null): string {
 }
 
 export function StickyProductCta({ productName, price, priceType, currency }: StickyProductCtaProps) {
-  const whatsappMessage = `Здравствуйте! Интересует товар: ${productName}.`;
-  const whatsappUrl = getWhatsAppUrl(whatsappMessage);
+  async function handleShare() {
+    const url = window.location.href;
+    const shareData = {
+      title: productName,
+      text: `${productName} — Baja`,
+      url,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch {
+        // User cancelled — fallback to clipboard
+        await navigator.clipboard.writeText(url);
+      }
+    } else {
+      await navigator.clipboard.writeText(url);
+    }
+  }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur-sm md:hidden">
+    <div data-sticky-cta className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur-sm md:hidden">
       <div className="flex items-center gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="flex-1">
           {priceType === "fixed" && price ? (
@@ -35,15 +51,14 @@ export function StickyProductCta({ productName, price, priceType, currency }: St
             <span className="text-sm font-medium text-accent">Цена по запросу</span>
           )}
         </div>
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 active:bg-accent/80"
+        <button
+          onClick={handleShare}
+          className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted active:bg-muted/80"
+          aria-label="Поделиться"
         >
-          <MessageCircle className="size-4" />
-          WhatsApp
-        </a>
+          <Share2 className="size-4" />
+          Поделиться
+        </button>
       </div>
     </div>
   );

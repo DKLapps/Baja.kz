@@ -2,9 +2,9 @@ import { createMetadata } from "@/lib/metadata";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export const metadata = createMetadata({
-  title: "Политика конфиденциальности — AutoParts4x4",
+  title: "Политика конфиденциальности — Baja",
   description:
-    "Политика конфиденциальности AutoParts4x4. Узнайте, как мы собираем, используем и защищаем ваши персональные данные.",
+    "Политика конфиденциальности Baja. Узнайте, как мы собираем, используем и защищаем ваши персональные данные.",
   path: "/privacy-policy",
 });
 
@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
         <p>
           Настоящая Политика конфиденциальности (далее — «Политика») определяет
           порядок обработки и защиты персональных данных пользователей сайта
-          baja.kz (далее — «Сайт»), принадлежащего компании AutoParts4x4
+          baja.kz (далее — «Сайт»), принадлежащего компании Baja
           (далее — «Компания»).
         </p>
 

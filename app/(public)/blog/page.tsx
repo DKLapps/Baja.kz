@@ -6,7 +6,7 @@ import { BlogCard } from "@/components/blog/blog-card";
 export const dynamic = "force-dynamic";
 
 export const metadata = createMetadata({
-  title: "Блог AutoParts4x4 — статьи о запчастях для пикапов и SUV",
+  title: "Блог Baja — статьи о запчастях для пикапов и SUV",
   description:
     "Полезные статьи, обзоры и гиды по автозапчастям для пикапов и внедорожников. Советы по выбору подвески, оптики, аксессуаров и тюнинга.",
   path: "/blog",

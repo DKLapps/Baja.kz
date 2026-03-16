@@ -28,7 +28,7 @@ export function WhyUs() {
     <section className="bg-muted/50 py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-          Почему AutoParts4x4
+          Почему Baja
         </h2>
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
           {VALUE_PROPS.map((item: typeof VALUE_PROPS[number]) => (

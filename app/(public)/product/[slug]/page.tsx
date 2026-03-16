@@ -128,11 +128,83 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
       <Separator className="mx-auto max-w-7xl" />
 
-      {/* Tabs: Description, Specs, Compatibility, Shipping */}
-      <section className="py-8 md:py-12">
+      {/* Mobile: stacked sections — all content visible */}
+      <div className="divide-y divide-border md:hidden">
+        {/* Description */}
+        <section className="py-6">
+          <div className="mx-auto max-w-7xl px-4">
+            <h2 className="mb-3 text-base font-semibold">Описание</h2>
+            {hasDescription ? (
+              <div className="prose prose-sm max-w-none dark:prose-invert">
+                <div
+                  dangerouslySetInnerHTML={{
+                    __html: product.description!.replace(/\n/g, "<br/>"),
+                  }}
+                />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {product.shortDescription || "Описание скоро будет добавлено."}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Specs */}
+        {hasAttributes && (
+          <section className="py-6">
+            <div className="mx-auto max-w-7xl px-4">
+              <h2 className="mb-3 text-base font-semibold">Характеристики</h2>
+              <ProductAttributes attributes={product.attributes} />
+            </div>
+          </section>
+        )}
+
+        {/* Compatibility */}
+        {hasCompatibilities && (
+          <section className="py-6">
+            <div className="mx-auto max-w-7xl px-4">
+              <h2 className="mb-3 text-base font-semibold">Совместимость</h2>
+              <CompatibilityTable compatibilities={product.compatibilities} />
+            </div>
+          </section>
+        )}
+
+        {/* Shipping */}
+        {hasShippingInfo && (
+          <section className="py-6">
+            <div className="mx-auto max-w-7xl px-4">
+              <h2 className="mb-3 text-base font-semibold">Доставка и гарантия</h2>
+              <div className="flex flex-col gap-4 text-sm leading-relaxed">
+                {product.shippingNotes && (
+                  <div>
+                    <h3 className="mb-1 font-medium">Доставка</h3>
+                    <p className="text-muted-foreground">{product.shippingNotes}</p>
+                  </div>
+                )}
+                {product.installationNotes && (
+                  <div>
+                    <h3 className="mb-1 font-medium">Установка</h3>
+                    <p className="text-muted-foreground">{product.installationNotes}</p>
+                  </div>
+                )}
+                {product.warrantyNotes && (
+                  <div>
+                    <h3 className="mb-1 font-medium">Гарантия</h3>
+                    <p className="text-muted-foreground">{product.warrantyNotes}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* Desktop: tabs */}
+      <section className="hidden py-8 md:block md:py-12">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <Tabs defaultValue="description">
-            <TabsList className="mb-6 h-auto flex-wrap">
+            <TabsList className="mb-6">
               <TabsTrigger value="description">Описание</TabsTrigger>
               {hasAttributes && (
                 <TabsTrigger value="specs">Характеристики</TabsTrigger>
@@ -179,25 +251,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
                   {product.shippingNotes && (
                     <div>
                       <h3 className="mb-2 font-semibold">Доставка</h3>
-                      <p className="text-muted-foreground">
-                        {product.shippingNotes}
-                      </p>
+                      <p className="text-muted-foreground">{product.shippingNotes}</p>
                     </div>
                   )}
                   {product.installationNotes && (
                     <div>
                       <h3 className="mb-2 font-semibold">Установка</h3>
-                      <p className="text-muted-foreground">
-                        {product.installationNotes}
-                      </p>
+                      <p className="text-muted-foreground">{product.installationNotes}</p>
                     </div>
                   )}
                   {product.warrantyNotes && (
                     <div>
                       <h3 className="mb-2 font-semibold">Гарантия</h3>
-                      <p className="text-muted-foreground">
-                        {product.warrantyNotes}
-                      </p>
+                      <p className="text-muted-foreground">{product.warrantyNotes}</p>
                     </div>
                   )}
                 </div>

@@ -1,7 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
-import { MessageCircle, FileText } from "lucide-react";
+import { MessageCircle } from "lucide-react";
+import { ShareButton } from "./share-button";
 
 type Compatibility = {
   model: { displayName: string };
@@ -128,10 +129,7 @@ export function ProductInfo({ product }: ProductInfoProps) {
           <MessageCircle className="size-5" />
           Написать в WhatsApp
         </Button>
-        <Button variant="outline" size="lg" className="gap-2">
-          <FileText className="size-4" />
-          Оставить заявку
-        </Button>
+        <ShareButton productName={product.name} />
       </div>
 
       {/* SKU */}

@@ -2,7 +2,7 @@ import { createMetadata } from "@/lib/metadata";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export const metadata = createMetadata({
-  title: "Доставка запчастей из США — AutoParts4x4",
+  title: "Доставка запчастей из США — Baja",
   description:
     "Доставка автозапчастей из США в Казахстан и СНГ за 2-4 недели. Доставка по Казахстану транспортными компаниями. Самовывоз в Алматы.",
   path: "/delivery",

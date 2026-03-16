@@ -4,9 +4,9 @@ import { QuickInquiryForm } from "@/components/forms/quick-inquiry-form";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 export const metadata = createMetadata({
-  title: "Контакты AutoParts4x4 — свяжитесь с нами",
+  title: "Контакты Baja — свяжитесь с нами",
   description:
-    "Свяжитесь с AutoParts4x4 через WhatsApp, email или форму на сайте. Мы работаем Пн-Пт 9:00-18:00, Сб 10:00-15:00.",
+    "Свяжитесь с Baja через WhatsApp, email или форму на сайте. Мы работаем Пн-Пт 9:00-18:00, Сб 10:00-15:00.",
   path: "/contacts",
 });
 

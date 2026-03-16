@@ -4,7 +4,7 @@ export function SeoTextBlock() {
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="mx-auto max-w-3xl space-y-4 text-sm leading-relaxed text-muted-foreground">
           <p>
-            AutoParts4x4 — интернет-магазин автодеталей и аксессуаров из США для
+            Baja — интернет-магазин автодеталей и аксессуаров из США для
             полноразмерных пикапов и внедорожников. Мы специализируемся на
             подвеске, освещении и внешних аксессуарах для таких моделей как Ford
             F-150, Ford Raptor, Toyota Tundra, Toyota Tacoma, Ram 1500, Chevrolet

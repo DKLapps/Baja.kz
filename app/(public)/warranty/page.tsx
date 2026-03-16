@@ -2,9 +2,9 @@ import { createMetadata } from "@/lib/metadata";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export const metadata = createMetadata({
-  title: "Гарантия и возврат — AutoParts4x4",
+  title: "Гарантия и возврат — Baja",
   description:
-    "Гарантийные условия и политика возврата AutoParts4x4. Гарантия производителя на все товары, возврат в течение 14 дней.",
+    "Гарантийные условия и политика возврата Baja. Гарантия производителя на все товары, возврат в течение 14 дней.",
   path: "/warranty",
 });
 

@@ -47,7 +47,7 @@ export default function AdminLayout({
       <aside className="fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-gray-900 text-gray-100">
         <div className="border-b border-gray-700 p-4">
           <h1 className="text-lg font-bold">Админ-панель</h1>
-          <p className="text-xs text-gray-400">AutoParts 4x4</p>
+          <p className="text-xs text-gray-400">Baja</p>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
