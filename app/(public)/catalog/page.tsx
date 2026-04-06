@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SITE_NAME } from "@/lib/constants";
 import { getProducts } from "@/server/queries/products";
-import { getModels } from "@/server/queries/models";
-import { getCategories } from "@/server/queries/categories";
-import { getProductBrands } from "@/server/queries/brands";
+import { getCachedModels } from "@/server/queries/models";
+import { getCachedCategories } from "@/server/queries/categories";
+import { getCachedProductBrands } from "@/server/queries/brands";
 import { FilterSidebar } from "@/components/catalog/filter-sidebar";
 import { ProductGrid } from "@/components/catalog/product-grid";
+import { ProductGridSkeleton } from "@/components/catalog/product-grid-skeleton";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type CatalogPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -53,34 +54,39 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const search = getParam(params, "search");
   const page = Math.max(1, Number(getParam(params, "page")) || 1);
 
-  let result: Awaited<ReturnType<typeof getProducts>> = { products: [], total: 0, page: 1, pageSize: 12, totalPages: 0 };
-  let models: Awaited<ReturnType<typeof getModels>> = [];
-  let categories: Awaited<ReturnType<typeof getCategories>> = [];
-  let productBrands: Awaited<ReturnType<typeof getProductBrands>> = [];
+  // Cached reference data loads fast; product query depends on filters
+  const [models, categories, productBrands] = await Promise.all([
+    getCachedModels(),
+    getCachedCategories(),
+    getCachedProductBrands(),
+  ]);
+
+  let result: Awaited<ReturnType<typeof getProducts>> = {
+    products: [],
+    total: 0,
+    page: 1,
+    pageSize: 12,
+    totalPages: 0,
+  };
 
   try {
-    [result, models, categories, productBrands] = await Promise.all([
-      getProducts({
-        modelSlug: modelSlug || undefined,
-        categorySlug: categorySlug || undefined,
-        productBrandSlug: brandSlug || undefined,
-        search: search || undefined,
-        page,
-      }),
-      getModels(),
-      getCategories(),
-      getProductBrands(),
-    ]);
+    result = await getProducts({
+      modelSlug: modelSlug || undefined,
+      categorySlug: categorySlug || undefined,
+      productBrandSlug: brandSlug || undefined,
+      search: search || undefined,
+      page,
+    });
   } catch {
     // DB unavailable
   }
 
-  // Build a dynamic heading based on active filters
+  // Dynamic heading
   const activeModel = modelSlug
-    ? models.find((m: { slug: string; displayName: string }) => m.slug === modelSlug)
+    ? models.find((m) => m.slug === modelSlug)
     : null;
   const activeCategory = categorySlug
-    ? categories.find((c: { slug: string; name: string }) => c.slug === categorySlug)
+    ? categories.find((c) => c.slug === categorySlug)
     : null;
 
   let heading = "Каталог автодеталей";
@@ -92,7 +98,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     heading = activeCategory.name;
   }
 
-  // Build clean searchParams for pagination
+  // Pagination params
   const cleanParams: Record<string, string> = {};
   if (modelSlug) cleanParams.model = modelSlug;
   if (categorySlug) cleanParams.category = categorySlug;
@@ -102,12 +108,23 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   return (
     <section className="py-8 md:py-12">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-          {heading}
-        </h1>
+        <div className="flex items-baseline justify-between">
+          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+            {heading}
+          </h1>
+          <span
+            className="text-sm text-muted-foreground"
+            role="status"
+            aria-live="polite"
+          >
+            {result.total > 0
+              ? `${result.total} ${result.total === 1 ? "товар" : result.total < 5 ? "товара" : "товаров"}`
+              : ""}
+          </span>
+        </div>
         {search && (
           <p className="mt-1 text-sm text-muted-foreground">
-            Результаты поиска: &laquo;{search}&raquo; ({result.total})
+            Результаты поиска: &laquo;{search}&raquo;
           </p>
         )}
 
@@ -121,12 +138,15 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </Suspense>
 
           <div className="min-w-0 flex-1">
-            <ProductGrid
-              products={result.products}
-              page={result.page}
-              totalPages={result.totalPages}
-              searchParams={cleanParams}
-            />
+            <Suspense fallback={<ProductGridSkeleton />}>
+              <ProductGrid
+                products={result.products}
+                page={result.page}
+                totalPages={result.totalPages}
+                total={result.total}
+                searchParams={cleanParams}
+              />
+            </Suspense>
           </div>
         </div>
       </div>

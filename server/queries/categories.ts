@@ -1,4 +1,20 @@
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
+
+export const getCachedCategories = unstable_cache(
+  async () => {
+    return prisma.category.findMany({
+      where: { isPublished: true },
+      include: {
+        subcategories: { where: { isPublished: true }, orderBy: { name: "asc" } },
+        _count: { select: { products: { where: { isPublished: true } } } },
+      },
+      orderBy: { name: "asc" },
+    });
+  },
+  ["categories"],
+  { revalidate: 3600 }
+);
 
 export async function getCategories() {
   return prisma.category.findMany({

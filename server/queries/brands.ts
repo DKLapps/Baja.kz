@@ -1,4 +1,19 @@
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
+
+export const getCachedProductBrands = unstable_cache(
+  async () => {
+    return prisma.productBrand.findMany({
+      where: { isPublished: true },
+      include: {
+        _count: { select: { products: { where: { isPublished: true } } } },
+      },
+      orderBy: { name: "asc" },
+    });
+  },
+  ["product-brands"],
+  { revalidate: 3600 }
+);
 
 export async function getBrands() {
   return prisma.brand.findMany({

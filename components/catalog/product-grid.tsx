@@ -8,6 +8,7 @@ interface ProductGridProps {
   products: Product[];
   page: number;
   totalPages: number;
+  total?: number;
   baseUrl?: string;
   searchParams?: Record<string, string>;
 }
@@ -34,6 +35,8 @@ export function ProductGrid({
   baseUrl = "/catalog",
   searchParams = {},
 }: ProductGridProps) {
+  const hasFilters = Object.keys(searchParams).length > 0;
+
   if (products.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -51,9 +54,20 @@ export function ProductGrid({
           />
         </svg>
         <h3 className="mt-4 text-lg font-semibold">Товары не найдены</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Попробуйте изменить параметры фильтрации
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+          {hasFilters
+            ? "Попробуйте изменить параметры фильтрации или сбросить фильтры"
+            : "В каталоге пока нет товаров"}
         </p>
+        {hasFilters && (
+          <Button
+            variant="outline"
+            className="mt-4"
+            render={<Link href="/catalog" />}
+          >
+            Сбросить фильтры
+          </Button>
+        )}
       </div>
     );
   }
@@ -63,15 +77,21 @@ export function ProductGrid({
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div
+        className="grid grid-cols-2 gap-3 lg:grid-cols-3"
+        role="list"
+        aria-label="Список товаров"
+      >
         {products.map((product: Product) => (
-          <ProductCard key={product.slug} product={product} />
+          <div key={product.slug} role="listitem">
+            <ProductCard product={product} />
+          </div>
         ))}
       </div>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3">
+        <nav aria-label="Пагинация" className="mt-8 flex items-center justify-center gap-3">
           {page > 1 ? (
             <Button
               variant="outline"

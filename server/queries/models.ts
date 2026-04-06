@@ -1,4 +1,20 @@
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
+
+export const getCachedModels = unstable_cache(
+  async () => {
+    return prisma.model.findMany({
+      where: { isPublished: true },
+      include: {
+        brand: true,
+        _count: { select: { compatibilities: true } },
+      },
+      orderBy: { name: "asc" },
+    });
+  },
+  ["models"],
+  { revalidate: 3600 }
+);
 
 export async function getModels() {
   return prisma.model.findMany({

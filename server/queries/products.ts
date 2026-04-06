@@ -36,9 +36,9 @@ export async function getProducts(filters: ProductFilters = {}) {
       where,
       include: {
         images: { where: { isPrimary: true }, take: 1 },
-        productBrand: true,
-        category: true,
-        compatibilities: { include: { model: true } },
+        productBrand: { select: { name: true, slug: true } },
+        category: { select: { name: true, slug: true } },
+        compatibilities: { include: { model: { select: { displayName: true } } }, take: 3 },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
