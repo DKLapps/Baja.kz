@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SITE_NAME } from "@/lib/constants";
-import { getProducts } from "@/server/queries/products";
+import { getProducts, getAvailableFilters } from "@/server/queries/products";
 import { getCachedModels } from "@/server/queries/models";
 import { getCachedCategories } from "@/server/queries/categories";
 import { getCachedProductBrands } from "@/server/queries/brands";
@@ -21,6 +21,12 @@ function getParam(
 ): string {
   const val = searchParams[key];
   return typeof val === "string" ? val : "";
+}
+
+/** Parse comma-separated param into array of slugs */
+function parseSlugs(param: string): string[] {
+  if (!param) return [];
+  return param.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
 export async function generateMetadata({
@@ -48,61 +54,58 @@ export async function generateMetadata({
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams;
 
-  const modelSlug = getParam(params, "model");
-  const categorySlug = getParam(params, "category");
-  const brandSlug = getParam(params, "brand");
+  const modelSlugs = parseSlugs(getParam(params, "model"));
+  const categorySlugs = parseSlugs(getParam(params, "category"));
+  const brandSlugs = parseSlugs(getParam(params, "brand"));
   const search = getParam(params, "search");
   const page = Math.max(1, Number(getParam(params, "page")) || 1);
 
-  // Cached reference data loads fast; product query depends on filters
-  const [models, categories, productBrands] = await Promise.all([
+  const filters = {
+    modelSlugs: modelSlugs.length ? modelSlugs : undefined,
+    categorySlugs: categorySlugs.length ? categorySlugs : undefined,
+    productBrandSlugs: brandSlugs.length ? brandSlugs : undefined,
+    search: search || undefined,
+  };
+
+  // Cached reference data + filtered product query + available filter counts
+  const [models, categories, productBrands, result, availableFilters] = await Promise.all([
     getCachedModels(),
     getCachedCategories(),
     getCachedProductBrands(),
+    getProducts({ ...filters, page }).catch(() => ({
+      products: [], total: 0, page: 1, pageSize: 12, totalPages: 0,
+    })),
+    getAvailableFilters(filters).catch(() => ({
+      categories: [], models: [], brands: [],
+    })),
   ]);
 
-  let result: Awaited<ReturnType<typeof getProducts>> = {
-    products: [],
-    total: 0,
-    page: 1,
-    pageSize: 12,
-    totalPages: 0,
-  };
-
-  try {
-    result = await getProducts({
-      modelSlug: modelSlug || undefined,
-      categorySlug: categorySlug || undefined,
-      productBrandSlug: brandSlug || undefined,
-      search: search || undefined,
-      page,
-    });
-  } catch {
-    // DB unavailable
-  }
-
   // Dynamic heading
-  const activeModel = modelSlug
-    ? models.find((m) => m.slug === modelSlug)
-    : null;
-  const activeCategory = categorySlug
-    ? categories.find((c) => c.slug === categorySlug)
-    : null;
+  const activeModels = modelSlugs.length
+    ? models.filter((m) => modelSlugs.includes(m.slug))
+    : [];
+  const activeCategories = categorySlugs.length
+    ? categories.filter((c) => categorySlugs.includes(c.slug))
+    : [];
 
   let heading = "Каталог автодеталей";
-  if (activeModel && activeCategory) {
-    heading = `${activeCategory.name} для ${activeModel.displayName}`;
-  } else if (activeModel) {
-    heading = `Запчасти для ${activeModel.displayName}`;
-  } else if (activeCategory) {
-    heading = activeCategory.name;
+  if (activeModels.length === 1 && activeCategories.length === 1) {
+    heading = `${activeCategories[0].name} для ${activeModels[0].displayName}`;
+  } else if (activeModels.length === 1) {
+    heading = `Запчасти для ${activeModels[0].displayName}`;
+  } else if (activeCategories.length === 1) {
+    heading = activeCategories[0].name;
+  } else if (activeModels.length > 1) {
+    heading = `Запчасти для ${activeModels.length} моделей`;
+  } else if (activeCategories.length > 1) {
+    heading = `${activeCategories.map((c) => c.name).join(", ")}`;
   }
 
   // Pagination params
   const cleanParams: Record<string, string> = {};
-  if (modelSlug) cleanParams.model = modelSlug;
-  if (categorySlug) cleanParams.category = categorySlug;
-  if (brandSlug) cleanParams.brand = brandSlug;
+  if (modelSlugs.length) cleanParams.model = modelSlugs.join(",");
+  if (categorySlugs.length) cleanParams.category = categorySlugs.join(",");
+  if (brandSlugs.length) cleanParams.brand = brandSlugs.join(",");
   if (search) cleanParams.search = search;
 
   return (
@@ -134,6 +137,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               models={models}
               categories={categories}
               productBrands={productBrands}
+              availableFilters={availableFilters}
             />
           </Suspense>
 
