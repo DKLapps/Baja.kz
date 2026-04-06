@@ -1,10 +1,17 @@
+import Image from "next/image";
+
 const BRANDS = [
-  "FOX",
-  "King Shocks",
-  "Baja Designs",
-  "Rigid Industries",
-  "Rough Country",
-  "Method Race Wheels",
+  { name: "FOX", slug: "fox" },
+  { name: "King Shocks", slug: "king-shocks" },
+  { name: "ICON", slug: "icon" },
+  { name: "Bilstein", slug: "bilstein" },
+  { name: "Baja Designs", slug: "baja-designs" },
+  { name: "KC HiLiTES", slug: "kc-hilites" },
+  { name: "Rigid Industries", slug: "rigid-industries" },
+  { name: "Diode Dynamics", slug: "diode-dynamics" },
+  { name: "RotopaX", slug: "rotopax" },
+  { name: "MAXTRAX", slug: "maxtrax" },
+  { name: "Factor 55", slug: "factor-55" },
 ];
 
 export function BrandCarousel() {
@@ -14,13 +21,19 @@ export function BrandCarousel() {
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
           Бренды
         </h2>
-        <div className="mt-8 flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible lg:grid-cols-6">
-          {BRANDS.map((brand: string) => (
+        <div className="mt-8 flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-6">
+          {BRANDS.map((brand) => (
             <div
-              key={brand}
-              className="flex shrink-0 items-center justify-center rounded-xl border border-border bg-card px-6 py-4 text-sm font-semibold whitespace-nowrap md:px-4"
+              key={brand.slug}
+              className="flex shrink-0 items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
             >
-              {brand}
+              <Image
+                src={`/images/brands/${brand.slug}.svg`}
+                alt={brand.name}
+                width={140}
+                height={56}
+                className="h-10 w-auto object-contain"
+              />
             </div>
           ))}
         </div>

@@ -17,10 +17,19 @@ const MODEL_IMAGES: Record<string, string> = {
   "toyota-4runner": "/images/models/toyota-4runner.png",
   "ford-raptor": "/images/models/ford-raptor.png",
   "ford-bronco": "/images/models/ford-bronco.png",
+  "ford-f150": "/images/models/ford-f150.png",
+  "ford-ranger": "/images/models/ford-ranger.png",
   "toyota-tacoma": "/images/models/toyota-tacoma.png",
+  "toyota-tundra": "/images/models/toyota-tundra.png",
+  "toyota-fj-cruiser": "/images/models/toyota-fj-cruiser.png",
+  "toyota-land-cruiser": "/images/models/toyota-land-cruiser.png",
   "dodge-ram": "/images/models/dodge-ram.png",
   "chevrolet-silverado": "/images/models/chevrolet-silverado.png",
   "cadillac-escalade": "/images/models/cadillac-escalade.png",
+  "jeep-wrangler-jk": "/images/models/jeep-wrangler-jk.png",
+  "jeep-wrangler-jl": "/images/models/jeep-wrangler-jl.png",
+  "jeep-gladiator": "/images/models/jeep-gladiator.png",
+  "gmc-sierra": "/images/models/gmc-sierra.png",
 };
 
 export function ModelSelector({ models }: ModelSelectorProps) {

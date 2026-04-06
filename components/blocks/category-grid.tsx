@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { Wrench, Lightbulb, ArrowUpDown } from "lucide-react";
+import { Wrench, Lightbulb, ArrowUpDown, LifeBuoy, Compass } from "lucide-react";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   suspension: <ArrowUpDown className="size-6" />,
   lighting: <Lightbulb className="size-6" />,
   accessories: <Wrench className="size-6" />,
+  recovery: <LifeBuoy className="size-6" />,
+  expedition: <Compass className="size-6" />,
 };
 
 const FALLBACK_CATEGORIES = [
@@ -22,6 +24,16 @@ const FALLBACK_CATEGORIES = [
     slug: "accessories",
     name: "Аксессуары",
     description: "Бамперы, подножки, багажники и защита кузова",
+  },
+  {
+    slug: "recovery",
+    name: "Эвакуация",
+    description: "Шаклы, кинетические тросы и оборудование для эвакуации",
+  },
+  {
+    slug: "expedition",
+    name: "Экспедиция",
+    description: "Канистры, сэнд-траки и экспедиционное снаряжение",
   },
 ];
 
@@ -44,8 +56,8 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
           Категории
         </h2>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {items.slice(0, 3).map((cat: { slug: string; name: string; description: string | null }) => (
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {items.map((cat: { slug: string; name: string; description: string | null }) => (
             <Link
               key={cat.slug}
               href={`/catalog?category=${cat.slug}`}
