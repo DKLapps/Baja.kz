@@ -21,7 +21,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
 
   if (images.length === 0) {
     return (
-      <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-border bg-white">
+      <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-border bg-muted">
         <div className="flex flex-col items-center gap-2 text-muted-foreground">
           <Package className="size-16" strokeWidth={1} />
           <span className="text-sm">Нет изображений</span>
