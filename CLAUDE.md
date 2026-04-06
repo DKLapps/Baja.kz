@@ -49,7 +49,9 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 
 - **Product data source**: Google Sheets spreadsheet, imported via `scripts/import-products.ts`
 - **SEO**: Russian content, geo-targeted to Kazakhstan/Almaty. JSON-LD on product pages.
-- **Catalog filtering**: URL search params (`?category=suspension&model=toyota-tacoma&page=2`)
+- **Catalog filtering**: Multi-select via comma-separated URL params (`?category=suspension,lighting&model=toyota-tacoma,ford-bronco`). Smart filters disable options with 0 results (`getAvailableFilters`).
+- **Full-text search**: Searches across name, SKU, description, brand, category, and attributes. Multi-word AND logic.
+- **Cached reference data**: Models, categories, brands use `unstable_cache` (1h TTL) in `server/queries/`.
 - **Pricing**: `priceType: "fixed" | "on_request"`. Currency is USD.
 - **Vehicle compatibility**: Product → ProductCompatibility → Brand/Model/Generation
 - **Images**: External URLs from manufacturer sites. `next.config.ts` allows all HTTPS/HTTP hosts.
@@ -68,6 +70,8 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 - **Scraping failures**: KC HiLiTES (403), some FOX (404), Bilstein block scraping. ~134/368 products have no images.
 - **Image domains**: `next.config.ts` uses `hostname: "**"` wildcard — allows all external images.
 - **Top-level await**: tsx scripts can't use top-level await due to CJS output format. Wrap in async main().
+- **Supabase pooler**: Production DB uses session pooler URL (`postgres.{ref}@aws-...pooler.supabase.com:5432`), not direct connection (`db.{ref}.supabase.co`) which is unreachable from some networks.
+- **Deploy**: Push to `main` → Vercel auto-deploys. DB data is separate — run import script with production `DATABASE_URL` to update products.
 
 ## Environment Variables
 
