@@ -11,6 +11,27 @@ export type ProductFilters = {
   pageSize?: number;
 };
 
+/** Build search condition across multiple fields */
+function buildSearchCondition(search: string): Prisma.ProductWhereInput {
+  const terms = search.trim().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return {};
+
+  // Each term must match at least one field (AND between terms)
+  const termConditions: Prisma.ProductWhereInput[] = terms.map((term) => ({
+    OR: [
+      { name: { contains: term, mode: "insensitive" } },
+      { sku: { contains: term, mode: "insensitive" } },
+      { shortDescription: { contains: term, mode: "insensitive" } },
+      { description: { contains: term, mode: "insensitive" } },
+      { productBrand: { name: { contains: term, mode: "insensitive" } } },
+      { category: { name: { contains: term, mode: "insensitive" } } },
+      { attributes: { some: { value: { contains: term, mode: "insensitive" } } } },
+    ],
+  }));
+
+  return termConditions.length === 1 ? termConditions[0] : { AND: termConditions };
+}
+
 function buildWhere(filters: ProductFilters): Prisma.ProductWhereInput {
   const { modelSlugs, categorySlugs, subcategorySlug, productBrandSlugs, search } = filters;
   const where: Prisma.ProductWhereInput = { isPublished: true };
@@ -23,8 +44,10 @@ function buildWhere(filters: ProductFilters): Prisma.ProductWhereInput {
     where.productBrand = { slug: { in: productBrandSlugs } };
   if (modelSlugs?.length)
     where.compatibilities = { some: { model: { slug: { in: modelSlugs } } } };
-  if (search)
-    where.name = { contains: search, mode: "insensitive" };
+  if (search) {
+    const searchCondition = buildSearchCondition(search);
+    Object.assign(where, searchCondition);
+  }
 
   return where;
 }
@@ -70,7 +93,7 @@ export async function getAvailableFilters(filters: ProductFilters): Promise<Avai
   const { modelSlugs, categorySlugs, productBrandSlugs, search } = filters;
 
   // Base conditions that apply to all sub-queries
-  const baseSearch = search ? { name: { contains: search, mode: "insensitive" as const } } : {};
+  const baseSearch = search ? buildSearchCondition(search) : {};
 
   // For categories: count products matching model + brand filters (NOT category filter)
   const categoryWhere: Prisma.ProductWhereInput = {
