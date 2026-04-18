@@ -130,7 +130,7 @@ export function CategoryForm({ category }: { category?: CategoryData }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -183,7 +183,7 @@ export function CategoryForm({ category }: { category?: CategoryData }) {
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="size-4 rounded border-gray-300"
+              className="size-4 rounded border-input accent-primary"
             />
             Опубликована
           </label>
@@ -206,7 +206,7 @@ export function CategoryForm({ category }: { category?: CategoryData }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {subcategories.length === 0 && (
-            <p className="text-sm text-gray-500">Нет подкатегорий</p>
+            <p className="text-sm text-muted-foreground">Нет подкатегорий</p>
           )}
           {subcategories.map((sub, i) => (
             <div key={i} className="rounded-md border p-3 space-y-2">
@@ -242,7 +242,7 @@ export function CategoryForm({ category }: { category?: CategoryData }) {
                     size="icon-sm"
                     onClick={() => removeSubcategory(i)}
                   >
-                    <Trash2 className="size-3.5 text-red-500" />
+                    <Trash2 className="size-3.5 text-destructive" />
                   </Button>
                 </div>
               </div>

@@ -27,7 +27,7 @@ export function ProductActions({ productId }: { productId: string }) {
         </Button>
       </Link>
       <Button variant="ghost" size="icon-sm" onClick={handleDelete}>
-        <Trash2 className="size-3.5 text-red-500" />
+        <Trash2 className="size-3.5 text-destructive" />
       </Button>
     </div>
   );

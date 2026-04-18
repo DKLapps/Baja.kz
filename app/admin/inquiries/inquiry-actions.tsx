@@ -28,7 +28,7 @@ export function InquiryStatusSelect({
       value={currentStatus}
       onChange={handleChange}
       disabled={loading}
-      className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs focus:border-gray-500 focus:outline-none disabled:opacity-50"
+      className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
     >
       <option value="new">Новая</option>
       <option value="in_progress">В работе</option>
@@ -69,59 +69,65 @@ export function InquiryDetailButton({ inquiry }: { inquiry: InquiryData }) {
       </Button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
-          <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="mx-4 w-full max-w-md rounded-lg border border-border bg-card p-6 text-card-foreground shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3 className="mb-4 text-lg font-semibold">Детали заявки</h3>
             <dl className="space-y-2 text-sm">
               <div className="flex gap-2">
-                <dt className="font-medium text-gray-500 w-28">Имя:</dt>
+                <dt className="font-medium text-muted-foreground w-28">Имя:</dt>
                 <dd>{inquiry.name || "—"}</dd>
               </div>
               <div className="flex gap-2">
-                <dt className="font-medium text-gray-500 w-28">Телефон:</dt>
+                <dt className="font-medium text-muted-foreground w-28">Телефон:</dt>
                 <dd>{inquiry.phone || "—"}</dd>
               </div>
               {inquiry.whatsapp && (
                 <div className="flex gap-2">
-                  <dt className="font-medium text-gray-500 w-28">WhatsApp:</dt>
+                  <dt className="font-medium text-muted-foreground w-28">WhatsApp:</dt>
                   <dd>{inquiry.whatsapp}</dd>
                 </div>
               )}
               <div className="flex gap-2">
-                <dt className="font-medium text-gray-500 w-28">Тип:</dt>
+                <dt className="font-medium text-muted-foreground w-28">Тип:</dt>
                 <dd>{inquiry.type}</dd>
               </div>
               <div className="flex gap-2">
-                <dt className="font-medium text-gray-500 w-28">Статус:</dt>
+                <dt className="font-medium text-muted-foreground w-28">Статус:</dt>
                 <dd>{inquiry.status}</dd>
               </div>
               {inquiry.message && (
                 <div className="flex gap-2">
-                  <dt className="font-medium text-gray-500 w-28">Сообщение:</dt>
+                  <dt className="font-medium text-muted-foreground w-28">Сообщение:</dt>
                   <dd className="flex-1">{inquiry.message}</dd>
                 </div>
               )}
               {inquiry.product && (
                 <div className="flex gap-2">
-                  <dt className="font-medium text-gray-500 w-28">Товар:</dt>
+                  <dt className="font-medium text-muted-foreground w-28">Товар:</dt>
                   <dd>{inquiry.product.name}</dd>
                 </div>
               )}
               {inquiry.category && (
                 <div className="flex gap-2">
-                  <dt className="font-medium text-gray-500 w-28">Категория:</dt>
+                  <dt className="font-medium text-muted-foreground w-28">Категория:</dt>
                   <dd>{inquiry.category.name}</dd>
                 </div>
               )}
               {inquiry.pageUrl && (
                 <div className="flex gap-2">
-                  <dt className="font-medium text-gray-500 w-28">Страница:</dt>
+                  <dt className="font-medium text-muted-foreground w-28">Страница:</dt>
                   <dd className="flex-1 break-all">{inquiry.pageUrl}</dd>
                 </div>
               )}
               {(inquiry.utmSource || inquiry.utmMedium || inquiry.utmCampaign) && (
                 <div className="flex gap-2">
-                  <dt className="font-medium text-gray-500 w-28">UTM:</dt>
+                  <dt className="font-medium text-muted-foreground w-28">UTM:</dt>
                   <dd className="flex-1 break-all">
                     {[inquiry.utmSource, inquiry.utmMedium, inquiry.utmCampaign]
                       .filter(Boolean)
@@ -130,7 +136,7 @@ export function InquiryDetailButton({ inquiry }: { inquiry: InquiryData }) {
                 </div>
               )}
               <div className="flex gap-2">
-                <dt className="font-medium text-gray-500 w-28">Дата:</dt>
+                <dt className="font-medium text-muted-foreground w-28">Дата:</dt>
                 <dd>
                   {new Date(inquiry.createdAt).toLocaleString("ru-RU")}
                 </dd>

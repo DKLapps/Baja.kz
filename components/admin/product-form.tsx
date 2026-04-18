@@ -283,7 +283,7 @@ export function ProductForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -329,7 +329,7 @@ export function ProductForm({
                 id="productBrandId"
                 value={productBrandId}
                 onChange={(e) => setProductBrandId(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="">— Не выбран —</option>
                 {productBrands.map((b: ProductBrand) => (
@@ -351,7 +351,7 @@ export function ProductForm({
                   setSubcategoryId("");
                 }}
                 required
-                className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="">— Выберите —</option>
                 {categories.map((c: Category) => (
@@ -367,7 +367,7 @@ export function ProductForm({
                 id="subcategoryId"
                 value={subcategoryId}
                 onChange={(e) => setSubcategoryId(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="">— Не выбрана —</option>
                 {filteredSubcategories.map((s: Subcategory) => (
@@ -421,7 +421,7 @@ export function ProductForm({
                 id="priceType"
                 value={priceType}
                 onChange={(e) => setPriceType(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="on_request">По запросу</option>
                 <option value="fixed">Фиксированная</option>
@@ -445,7 +445,7 @@ export function ProductForm({
                     id="currency"
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                   >
                     <option value="USD">USD</option>
                     <option value="KZT">KZT</option>
@@ -498,7 +498,7 @@ export function ProductForm({
                     size="icon-sm"
                     onClick={() => removeImage(i)}
                   >
-                    <Trash2 className="size-3.5 text-red-500" />
+                    <Trash2 className="size-3.5 text-destructive" />
                   </Button>
                 </div>
               ))}
@@ -518,7 +518,7 @@ export function ProductForm({
         </CardHeader>
         <CardContent className="space-y-3">
           {compatibilities.length === 0 && (
-            <p className="text-sm text-gray-500">Нет записей о совместимости</p>
+            <p className="text-sm text-muted-foreground">Нет записей о совместимости</p>
           )}
           {compatibilities.map((compat: CompatibilityItem, i: number) => {
             const filteredModels = models.filter(
@@ -537,7 +537,7 @@ export function ProductForm({
                   onChange={(e) =>
                     updateCompatibility(i, "brandId", e.target.value)
                   }
-                  className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
                 >
                   <option value="">Марка</option>
                   {brands.map((b: Brand) => (
@@ -551,7 +551,7 @@ export function ProductForm({
                   onChange={(e) =>
                     updateCompatibility(i, "modelId", e.target.value)
                   }
-                  className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
                 >
                   <option value="">Модель</option>
                   {filteredModels.map((m: Model) => (
@@ -565,7 +565,7 @@ export function ProductForm({
                   onChange={(e) =>
                     updateCompatibility(i, "generationId", e.target.value)
                   }
-                  className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
                 >
                   <option value="">Поколение</option>
                   {filteredGenerations.map((g: Generation) => (
@@ -581,7 +581,7 @@ export function ProductForm({
                     updateCompatibility(i, "yearFrom", e.target.value)
                   }
                   placeholder="Год от"
-                  className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
                 />
                 <input
                   type="number"
@@ -590,7 +590,7 @@ export function ProductForm({
                     updateCompatibility(i, "yearTo", e.target.value)
                   }
                   placeholder="Год до"
-                  className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
                 />
                 <div className="flex items-center gap-1">
                   <input
@@ -604,7 +604,7 @@ export function ProductForm({
                       )
                     }
                     placeholder="Примечания"
-                    className="w-full rounded-md border border-gray-300 px-2 py-1 text-sm"
+                    className="w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
                   />
                   <Button
                     type="button"
@@ -612,7 +612,7 @@ export function ProductForm({
                     size="icon-sm"
                     onClick={() => removeCompatibility(i)}
                   >
-                    <Trash2 className="size-3.5 text-red-500" />
+                    <Trash2 className="size-3.5 text-destructive" />
                   </Button>
                 </div>
               </div>
@@ -632,7 +632,7 @@ export function ProductForm({
         </CardHeader>
         <CardContent className="space-y-2">
           {attributes.length === 0 && (
-            <p className="text-sm text-gray-500">Нет характеристик</p>
+            <p className="text-sm text-muted-foreground">Нет характеристик</p>
           )}
           {attributes.map((attr: AttributeItem, i: number) => (
             <div key={i} className="flex items-center gap-2">
@@ -654,7 +654,7 @@ export function ProductForm({
                 size="icon-sm"
                 onClick={() => removeAttribute(i)}
               >
-                <Trash2 className="size-3.5 text-red-500" />
+                <Trash2 className="size-3.5 text-destructive" />
               </Button>
             </div>
           ))}
@@ -699,7 +699,7 @@ export function ProductForm({
               id="status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="flex h-9 w-full max-w-xs rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+              className="flex h-9 w-full max-w-xs rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
             >
               <option value="preorder">Предзаказ</option>
               <option value="in_stock">В наличии</option>
@@ -712,7 +712,7 @@ export function ProductForm({
                 type="checkbox"
                 checked={isPublished}
                 onChange={(e) => setIsPublished(e.target.checked)}
-                className="size-4 rounded border-gray-300"
+                className="size-4 rounded border-input accent-primary"
               />
               Опубликован
             </label>
@@ -721,7 +721,7 @@ export function ProductForm({
                 type="checkbox"
                 checked={isFeatured}
                 onChange={(e) => setIsFeatured(e.target.checked)}
-                className="size-4 rounded border-gray-300"
+                className="size-4 rounded border-input accent-primary"
               />
               Рекомендуемый
             </label>
@@ -730,7 +730,7 @@ export function ProductForm({
                 type="checkbox"
                 checked={isNew}
                 onChange={(e) => setIsNew(e.target.checked)}
-                className="size-4 rounded border-gray-300"
+                className="size-4 rounded border-input accent-primary"
               />
               Новинка
             </label>

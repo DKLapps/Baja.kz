@@ -47,7 +47,7 @@ export default async function EditProductPage({ params }: { params: Params }) {
   if (!product) notFound();
   if (!formData) {
     return (
-      <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+      <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
         Не удалось загрузить данные для формы.
       </div>
     );

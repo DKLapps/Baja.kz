@@ -97,7 +97,7 @@ export function BlogForm({ post }: { post?: BlogPostData }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -178,7 +178,7 @@ export function BlogForm({ post }: { post?: BlogPostData }) {
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="size-4 rounded border-gray-300"
+              className="size-4 rounded border-input accent-primary"
             />
             Опубликована
           </label>

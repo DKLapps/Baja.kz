@@ -32,15 +32,15 @@ export default async function AdminCategoriesPage() {
       </div>
 
       {!categories && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           Не удалось загрузить категории.
         </div>
       )}
 
       {categories && (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-left text-sm">
-            <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Название</th>
                 <th className="px-4 py-3">Slug</th>
@@ -49,11 +49,11 @@ export default async function AdminCategoriesPage() {
                 <th className="px-4 py-3">Действия</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-border">
               {categories.map((cat: typeof categories[number]) => (
-                <tr key={cat.id} className="hover:bg-gray-50">
+                <tr key={cat.id} className="hover:bg-muted/40">
                   <td className="px-4 py-3 font-medium">{cat.name}</td>
-                  <td className="px-4 py-3 text-gray-500">{cat.slug}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{cat.slug}</td>
                   <td className="px-4 py-3">
                     <Badge variant="secondary">
                       {cat._count.subcategories}
@@ -61,9 +61,9 @@ export default async function AdminCategoriesPage() {
                   </td>
                   <td className="px-4 py-3">
                     {cat.isPublished ? (
-                      <span className="text-green-600">Да</span>
+                      <span className="text-primary">Да</span>
                     ) : (
-                      <span className="text-gray-400">Нет</span>
+                      <span className="text-muted-foreground">Нет</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -80,7 +80,7 @@ export default async function AdminCategoriesPage() {
               ))}
               {categories.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                     Категории не найдены
                   </td>
                 </tr>

@@ -51,10 +51,10 @@ export default async function AdminInquiriesPage({
       <div className="mb-4 flex gap-2">
         <a
           href="/admin/inquiries"
-          className={`rounded-md px-3 py-1.5 text-sm ${
+          className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
             !statusFilter
-              ? "bg-gray-900 text-white"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+              ? "bg-primary text-primary-foreground font-medium"
+              : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
           }`}
         >
           Все
@@ -63,10 +63,10 @@ export default async function AdminInquiriesPage({
           <a
             key={value}
             href={`/admin/inquiries?status=${value}`}
-            className={`rounded-md px-3 py-1.5 text-sm ${
+            className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
               statusFilter === value
-                ? "bg-gray-900 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                ? "bg-primary text-primary-foreground font-medium"
+                : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             }`}
           >
             {label}
@@ -75,15 +75,15 @@ export default async function AdminInquiriesPage({
       </div>
 
       {!inquiries && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           Не удалось загрузить заявки.
         </div>
       )}
 
       {inquiries && (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-left text-sm">
-            <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Имя</th>
                 <th className="px-4 py-3">Телефон</th>
@@ -94,9 +94,9 @@ export default async function AdminInquiriesPage({
                 <th className="px-4 py-3">Действия</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-border">
               {inquiries.map((inq: typeof inquiries[number]) => (
-                <tr key={inq.id} className="hover:bg-gray-50">
+                <tr key={inq.id} className="hover:bg-muted/40">
                   <td className="px-4 py-3 font-medium">
                     {inq.name || "—"}
                   </td>
@@ -106,7 +106,7 @@ export default async function AdminInquiriesPage({
                       {typeLabels[inq.type] || inq.type}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td className="px-4 py-3 text-muted-foreground">
                     {inq.product?.name || "—"}
                   </td>
                   <td className="px-4 py-3">
@@ -115,7 +115,7 @@ export default async function AdminInquiriesPage({
                       currentStatus={inq.status}
                     />
                   </td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td className="px-4 py-3 text-muted-foreground">
                     {new Date(inq.createdAt).toLocaleDateString("ru-RU")}
                   </td>
                   <td className="px-4 py-3">
@@ -127,7 +127,7 @@ export default async function AdminInquiriesPage({
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-8 text-center text-gray-500"
+                    className="px-4 py-8 text-center text-muted-foreground"
                   >
                     Заявки не найдены
                   </td>

@@ -30,15 +30,15 @@ export default async function AdminBlogPage() {
       </div>
 
       {!posts && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           Не удалось загрузить статьи.
         </div>
       )}
 
       {posts && (
-        <div className="overflow-x-auto rounded-lg border bg-white">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-left text-sm">
-            <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Заголовок</th>
                 <th className="px-4 py-3">Дата публикации</th>
@@ -46,20 +46,20 @@ export default async function AdminBlogPage() {
                 <th className="px-4 py-3">Действия</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-border">
               {posts.map((post: typeof posts[number]) => (
-                <tr key={post.id} className="hover:bg-gray-50">
+                <tr key={post.id} className="hover:bg-muted/40">
                   <td className="px-4 py-3 font-medium">{post.title}</td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td className="px-4 py-3 text-muted-foreground">
                     {post.publishedAt
                       ? new Date(post.publishedAt).toLocaleDateString("ru-RU")
                       : "—"}
                   </td>
                   <td className="px-4 py-3">
                     {post.isPublished ? (
-                      <span className="text-green-600">Да</span>
+                      <span className="text-primary">Да</span>
                     ) : (
-                      <span className="text-gray-400">Нет</span>
+                      <span className="text-muted-foreground">Нет</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -76,7 +76,7 @@ export default async function AdminBlogPage() {
               ))}
               {posts.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
                     Статьи не найдены
                   </td>
                 </tr>

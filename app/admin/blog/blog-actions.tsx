@@ -20,7 +20,7 @@ export function BlogDeleteButton({ postId }: { postId: string }) {
 
   return (
     <Button variant="ghost" size="icon-sm" onClick={handleDelete}>
-      <Trash2 className="size-3.5 text-red-500" />
+      <Trash2 className="size-3.5 text-destructive" />
     </Button>
   );
 }

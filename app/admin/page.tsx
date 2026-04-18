@@ -50,7 +50,7 @@ export default async function AdminDashboardPage() {
       <h1 className="mb-6 text-2xl font-bold">Дашборд</h1>
 
       {!stats && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           Не удалось подключиться к базе данных. Проверьте настройки подключения.
         </div>
       )}
@@ -60,10 +60,10 @@ export default async function AdminDashboardPage() {
           {cards.map((card) => (
             <Card key={card.title}>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-gray-500">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
                   {card.title}
                 </CardTitle>
-                <card.icon className="size-4 text-gray-400" />
+                <card.icon className="size-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-bold">{card.value}</p>

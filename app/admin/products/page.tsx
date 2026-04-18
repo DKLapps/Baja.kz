@@ -69,7 +69,7 @@ export default async function AdminProductsPage({
             type="text"
             defaultValue={query}
             placeholder="Поиск по названию или артикулу..."
-            className="flex h-9 w-full max-w-sm rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+            className="flex h-9 w-full max-w-sm rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
           />
           <Button type="submit" variant="outline">
             Поиск
@@ -78,16 +78,16 @@ export default async function AdminProductsPage({
       </form>
 
       {!data && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           Не удалось загрузить товары. Проверьте подключение к БД.
         </div>
       )}
 
       {data && (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-white">
+          <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-left text-sm">
-              <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+              <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Название</th>
                   <th className="px-4 py-3">Артикул</th>
@@ -100,9 +100,9 @@ export default async function AdminProductsPage({
               </thead>
               <tbody className="divide-y">
                 {data.products.map((product: typeof data.products[number]) => (
-                  <tr key={product.id} className="hover:bg-gray-50">
+                  <tr key={product.id} className="hover:bg-muted/40">
                     <td className="px-4 py-3 font-medium">{product.name}</td>
-                    <td className="px-4 py-3 text-gray-500">
+                    <td className="px-4 py-3 text-muted-foreground">
                       {product.sku || "—"}
                     </td>
                     <td className="px-4 py-3">{product.category.name}</td>
@@ -126,9 +126,9 @@ export default async function AdminProductsPage({
                     </td>
                     <td className="px-4 py-3">
                       {product.isPublished ? (
-                        <span className="text-green-600">Да</span>
+                        <span className="text-primary">Да</span>
                       ) : (
-                        <span className="text-gray-400">Нет</span>
+                        <span className="text-muted-foreground">Нет</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -140,7 +140,7 @@ export default async function AdminProductsPage({
                   <tr>
                     <td
                       colSpan={7}
-                      className="px-4 py-8 text-center text-gray-500"
+                      className="px-4 py-8 text-center text-muted-foreground"
                     >
                       Товары не найдены
                     </td>
@@ -162,7 +162,7 @@ export default async function AdminProductsPage({
                   </Button>
                 </Link>
               )}
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-muted-foreground">
                 Страница {page} из {Math.ceil(data.total / data.pageSize)}
               </span>
               {page < Math.ceil(data.total / data.pageSize) && (

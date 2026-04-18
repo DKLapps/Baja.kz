@@ -42,12 +42,12 @@ export default function AdminLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-background text-foreground">
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-gray-900 text-gray-100">
-        <div className="border-b border-gray-700 p-4">
-          <h1 className="text-lg font-bold">Админ-панель</h1>
-          <p className="text-xs text-gray-400">Baja</p>
+      <aside className="fixed left-0 top-0 z-40 flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+        <div className="border-b border-sidebar-border px-5 py-4">
+          <h1 className="text-base font-bold tracking-tight">Админ-панель</h1>
+          <p className="text-xs text-muted-foreground">Baja</p>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
@@ -61,32 +61,32 @@ export default function AdminLayout({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                   isActive
-                    ? "bg-gray-700 text-white"
-                    : "text-gray-300 hover:bg-gray-800 hover:text-white"
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                 )}
               >
-                <item.icon className="size-4" />
+                <item.icon className="size-4 shrink-0" />
                 {item.label}
               </Link>
             );
           })}
 
-          <div className="my-3 border-t border-gray-700" />
+          <div className="my-3 border-t border-sidebar-border" />
 
           <Link
             href="/"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white"
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
-            <ExternalLink className="size-4" />
+            <ExternalLink className="size-4 shrink-0" />
             На сайт
           </Link>
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white"
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-4 shrink-0" />
             Выйти
           </button>
         </nav>
@@ -94,9 +94,6 @@ export default function AdminLayout({
 
       {/* Main content */}
       <div className="ml-64 flex-1">
-        <header className="sticky top-0 z-30 border-b bg-white px-6 py-3">
-          <h2 className="text-sm font-medium text-gray-600">Админ-панель</h2>
-        </header>
         <main className="p-6">{children}</main>
       </div>
     </div>

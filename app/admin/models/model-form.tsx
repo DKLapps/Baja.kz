@@ -161,7 +161,7 @@ export function ModelForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -208,7 +208,7 @@ export function ModelForm({
                 value={brandId}
                 onChange={(e) => setBrandId(e.target.value)}
                 required
-                className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-gray-500 focus:outline-none"
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="">— Выберите —</option>
                 {brands.map((b) => (
@@ -270,7 +270,7 @@ export function ModelForm({
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="size-4 rounded border-gray-300"
+              className="size-4 rounded border-input accent-primary"
             />
             Опубликована
           </label>
@@ -293,7 +293,7 @@ export function ModelForm({
         </CardHeader>
         <CardContent className="space-y-3">
           {generations.length === 0 && (
-            <p className="text-sm text-gray-500">Нет поколений</p>
+            <p className="text-sm text-muted-foreground">Нет поколений</p>
           )}
           {generations.map((gen, i) => (
             <div key={i} className="rounded-md border p-3 space-y-2">
@@ -354,7 +354,7 @@ export function ModelForm({
                   size="icon-sm"
                   onClick={() => removeGeneration(i)}
                 >
-                  <Trash2 className="size-3.5 text-red-500" />
+                  <Trash2 className="size-3.5 text-destructive" />
                 </Button>
               </div>
             </div>
