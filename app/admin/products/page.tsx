@@ -1,43 +1,18 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Plus } from "lucide-react";
-import { ProductActions } from "./product-actions";
+import { AdminFilterSelect } from "@/components/admin/admin-filter-select";
+import { MobileSortBar } from "@/components/admin/mobile-sort-bar";
+import { loadMoreProducts } from "@/server/actions/admin/products";
+import { ProductsTable } from "./products-table";
 
-type SearchParams = Promise<{ page?: string; q?: string }>;
-
-async function getProducts(page: number, query: string) {
-  try {
-    const pageSize = 20;
-    const where = query
-      ? {
-          OR: [
-            { name: { contains: query, mode: "insensitive" as const } },
-            { sku: { contains: query, mode: "insensitive" as const } },
-          ],
-        }
-      : {};
-
-    const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        include: {
-          category: { select: { name: true } },
-          productBrand: { select: { name: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      prisma.product.count({ where }),
-    ]);
-
-    return { products, total, pageSize };
-  } catch {
-    return null;
-  }
-}
+type SearchParams = Promise<{
+  q?: string;
+  sort?: string;
+  order?: string;
+  status?: string;
+  published?: string;
+}>;
 
 export default async function AdminProductsPage({
   searchParams,
@@ -45,138 +20,101 @@ export default async function AdminProductsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const page = Math.max(1, parseInt(params.page || "1"));
   const query = params.q || "";
-  const data = await getProducts(page, query);
+  const sort = params.sort || "createdAt";
+  const order: "asc" | "desc" = params.order === "asc" ? "asc" : "desc";
+  const statusFilter = params.status || "";
+  const publishedFilter = params.published || "";
+
+  const queryParams = {
+    query,
+    sort,
+    order,
+    status: statusFilter,
+    published: publishedFilter,
+  };
+
+  let initial: Awaited<ReturnType<typeof loadMoreProducts>> | null = null;
+  try {
+    initial = await loadMoreProducts({ offset: 0, ...queryParams });
+  } catch {
+    initial = null;
+  }
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Товары</h1>
-        <Link href="/admin/products/new">
+        <Link href="/admin/products/new" aria-label="Добавить товар">
           <Button>
             <Plus className="size-4" />
-            Добавить товар
+            <span className="hidden sm:inline">Добавить товар</span>
           </Button>
         </Link>
       </div>
 
-      {/* Search */}
-      <form className="mb-4" method="GET">
-        <div className="flex gap-2">
+      {/* Search + filters */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <form method="GET" className="flex gap-2">
           <input
             name="q"
             type="text"
             defaultValue={query}
             placeholder="Поиск по названию или артикулу..."
-            className="flex h-9 w-full max-w-sm rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+            className="flex h-8 w-full max-w-sm rounded-lg border border-input bg-background px-2.5 py-1 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus:outline-none"
           />
-          <Button type="submit" variant="outline">
-            Поиск
-          </Button>
-        </div>
-      </form>
+          {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
+          {publishedFilter && <input type="hidden" name="published" value={publishedFilter} />}
+          {params.sort && <input type="hidden" name="sort" value={params.sort} />}
+          {params.order && <input type="hidden" name="order" value={params.order} />}
+          <Button type="submit">Поиск</Button>
+        </form>
+        <AdminFilterSelect
+          paramName="status"
+          value={statusFilter}
+          placeholder="Все статусы"
+          options={[
+            { value: "in_stock", label: "В наличии" },
+            { value: "preorder", label: "Предзаказ" },
+            { value: "out_of_stock", label: "Нет в наличии" },
+          ]}
+        />
+        <AdminFilterSelect
+          paramName="published"
+          value={publishedFilter}
+          placeholder="Публикация"
+          options={[
+            { value: "yes", label: "Опубликовано" },
+            { value: "no", label: "Черновик" },
+          ]}
+        />
+      </div>
 
-      {!data && (
+      {/* Mobile sort */}
+      <div className="mb-4">
+        <MobileSortBar
+          defaultField="createdAt"
+          fields={[
+            { value: "createdAt", label: "Дата добавления" },
+            { value: "name", label: "Название" },
+            { value: "sku", label: "Артикул" },
+            { value: "status", label: "Статус" },
+          ]}
+        />
+      </div>
+
+      {!initial && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           Не удалось загрузить товары. Проверьте подключение к БД.
         </div>
       )}
 
-      {data && (
-        <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Название</th>
-                  <th className="px-4 py-3">Артикул</th>
-                  <th className="px-4 py-3">Категория</th>
-                  <th className="px-4 py-3">Бренд</th>
-                  <th className="px-4 py-3">Статус</th>
-                  <th className="px-4 py-3">Опубликован</th>
-                  <th className="px-4 py-3">Действия</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {data.products.map((product: typeof data.products[number]) => (
-                  <tr key={product.id} className="hover:bg-muted/40">
-                    <td className="px-4 py-3 font-medium">{product.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {product.sku || "—"}
-                    </td>
-                    <td className="px-4 py-3">{product.category.name}</td>
-                    <td className="px-4 py-3">
-                      {product.productBrand?.name || "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge
-                        variant={
-                          product.status === "in_stock"
-                            ? "default"
-                            : "secondary"
-                        }
-                      >
-                        {product.status === "in_stock"
-                          ? "В наличии"
-                          : product.status === "preorder"
-                          ? "Предзаказ"
-                          : "Нет в наличии"}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      {product.isPublished ? (
-                        <span className="text-primary">Да</span>
-                      ) : (
-                        <span className="text-muted-foreground">Нет</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <ProductActions productId={product.id} />
-                    </td>
-                  </tr>
-                ))}
-                {data.products.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="px-4 py-8 text-center text-muted-foreground"
-                    >
-                      Товары не найдены
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          {data.total > data.pageSize && (
-            <div className="mt-4 flex items-center gap-2">
-              {page > 1 && (
-                <Link
-                  href={`/admin/products?page=${page - 1}${query ? `&q=${query}` : ""}`}
-                >
-                  <Button variant="outline" size="sm">
-                    Назад
-                  </Button>
-                </Link>
-              )}
-              <span className="text-sm text-muted-foreground">
-                Страница {page} из {Math.ceil(data.total / data.pageSize)}
-              </span>
-              {page < Math.ceil(data.total / data.pageSize) && (
-                <Link
-                  href={`/admin/products?page=${page + 1}${query ? `&q=${query}` : ""}`}
-                >
-                  <Button variant="outline" size="sm">
-                    Вперёд
-                  </Button>
-                </Link>
-              )}
-            </div>
-          )}
-        </>
+      {initial && (
+        <ProductsTable
+          initialProducts={initial.products}
+          initialHasMore={initial.hasMore}
+          queryParams={queryParams}
+        />
       )}
     </div>
   );

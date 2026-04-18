@@ -1,8 +1,65 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+
+const LIST_PAGE_SIZE = 20;
+const LIST_SORTABLE_FIELDS = new Set(["name", "sku", "createdAt", "status"]);
+
+export type AdminProductRow = Awaited<
+  ReturnType<typeof loadMoreProducts>
+>["products"][number];
+
+export async function loadMoreProducts(params: {
+  offset: number;
+  query: string;
+  sort: string;
+  order: "asc" | "desc";
+  status: string;
+  published: string;
+}) {
+  const where: Prisma.ProductWhereInput = {};
+  if (params.query) {
+    where.OR = [
+      { name: { contains: params.query, mode: "insensitive" } },
+      { sku: { contains: params.query, mode: "insensitive" } },
+    ];
+  }
+  if (params.status) where.status = params.status;
+  if (params.published === "yes") where.isPublished = true;
+  if (params.published === "no") where.isPublished = false;
+
+  const orderBy: Prisma.ProductOrderByWithRelationInput =
+    LIST_SORTABLE_FIELDS.has(params.sort)
+      ? { [params.sort]: params.order }
+      : { createdAt: "desc" };
+
+  const rows = await prisma.product.findMany({
+    where,
+    select: {
+      id: true,
+      name: true,
+      sku: true,
+      status: true,
+      isPublished: true,
+      createdAt: true,
+      category: { select: { name: true } },
+      productBrand: { select: { name: true } },
+      images: {
+        select: { url: true, alt: true },
+        orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+      },
+    },
+    orderBy,
+    skip: Math.max(0, params.offset),
+    take: LIST_PAGE_SIZE + 1,
+  });
+
+  const hasMore = rows.length > LIST_PAGE_SIZE;
+  return { products: rows.slice(0, LIST_PAGE_SIZE), hasMore };
+}
 
 type ProductFormData = {
   name: string;

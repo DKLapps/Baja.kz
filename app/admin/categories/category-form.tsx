@@ -191,9 +191,14 @@ export function CategoryForm({ category }: { category?: CategoryData }) {
       </Card>
 
       {/* Subcategories */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg">Подкатегории</CardTitle>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">
+            Подкатегории{" "}
+            <span className="text-muted-foreground text-sm font-normal">
+              ({subcategories.length})
+            </span>
+          </h2>
           <Button
             type="button"
             variant="outline"
@@ -203,60 +208,81 @@ export function CategoryForm({ category }: { category?: CategoryData }) {
             <Plus className="size-4" />
             Добавить
           </Button>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {subcategories.length === 0 && (
-            <p className="text-sm text-muted-foreground">Нет подкатегорий</p>
-          )}
-          {subcategories.map((sub, i) => (
-            <div key={i} className="rounded-md border p-3 space-y-2">
-              <div className="grid gap-2 sm:grid-cols-3">
-                <Input
-                  value={sub.name}
-                  onChange={(e) =>
-                    updateSubcategory(i, "name", e.target.value)
-                  }
-                  placeholder="Название"
-                />
-                <Input
-                  value={sub.slug}
-                  onChange={(e) =>
-                    updateSubcategory(i, "slug", e.target.value)
-                  }
-                  placeholder="Slug"
-                />
-                <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={sub.isPublished}
-                      onChange={(e) =>
-                        updateSubcategory(i, "isPublished", e.target.checked)
-                      }
-                    />
-                    Опубликована
-                  </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => removeSubcategory(i)}
-                  >
-                    <Trash2 className="size-3.5 text-destructive" />
-                  </Button>
+        </div>
+
+        {subcategories.length === 0 && (
+          <Card>
+            <CardContent className="py-6 text-center text-sm text-muted-foreground">
+              Нет подкатегорий
+            </CardContent>
+          </Card>
+        )}
+
+        {subcategories.map((sub, i) => (
+          <Card key={sub.id ?? `new-${i}`}>
+            <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
+              <CardTitle className="text-base font-medium text-muted-foreground">
+                {sub.name || "Новая подкатегория"}
+              </CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => removeSubcategory(i)}
+                aria-label="Удалить подкатегорию"
+              >
+                <Trash2 className="size-3.5 text-destructive" />
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor={`sub-name-${i}`}>Название</Label>
+                  <Input
+                    id={`sub-name-${i}`}
+                    value={sub.name}
+                    onChange={(e) =>
+                      updateSubcategory(i, "name", e.target.value)
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`sub-slug-${i}`}>Slug</Label>
+                  <Input
+                    id={`sub-slug-${i}`}
+                    value={sub.slug}
+                    onChange={(e) =>
+                      updateSubcategory(i, "slug", e.target.value)
+                    }
+                  />
                 </div>
               </div>
-              <Input
-                value={sub.description}
-                onChange={(e) =>
-                  updateSubcategory(i, "description", e.target.value)
-                }
-                placeholder="Описание (необязательно)"
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+              <div className="space-y-1.5">
+                <Label htmlFor={`sub-desc-${i}`}>Описание</Label>
+                <Input
+                  id={`sub-desc-${i}`}
+                  value={sub.description}
+                  onChange={(e) =>
+                    updateSubcategory(i, "description", e.target.value)
+                  }
+                  placeholder="Необязательно"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={sub.isPublished}
+                  onChange={(e) =>
+                    updateSubcategory(i, "isPublished", e.target.checked)
+                  }
+                  className="size-4 rounded border-input accent-primary"
+                />
+                Опубликована
+              </label>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       {/* SEO */}
       <Card>
@@ -284,18 +310,19 @@ export function CategoryForm({ category }: { category?: CategoryData }) {
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={loading}>
+      <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-6 flex items-center gap-2 sm:gap-3 border-t border-border bg-background/95 px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <Button type="submit" disabled={loading} className="flex-1 sm:flex-initial">
           {loading
             ? "Сохранение..."
             : category
             ? "Сохранить"
-            : "Создать категорию"}
+            : "Создать"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/categories")}
+          className="flex-1 sm:flex-initial"
         >
           Отмена
         </Button>

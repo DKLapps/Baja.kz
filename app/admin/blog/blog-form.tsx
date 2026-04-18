@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ImageThumbnail } from "@/components/admin/image-thumbnail";
 import { createBlogPost, updateBlogPost } from "@/server/actions/admin/blog";
 
 type BlogPostData = {
@@ -149,11 +150,15 @@ export function BlogForm({ post }: { post?: BlogPostData }) {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="coverImage">URL обложки</Label>
-              <Input
-                id="coverImage"
-                value={coverImage}
-                onChange={(e) => setCoverImage(e.target.value)}
-              />
+              <div className="flex items-center gap-2">
+                <ImageThumbnail src={coverImage} alt="Обложка" />
+                <Input
+                  id="coverImage"
+                  value={coverImage}
+                  onChange={(e) => setCoverImage(e.target.value)}
+                  className="flex-1"
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="author">Автор</Label>
@@ -211,18 +216,19 @@ export function BlogForm({ post }: { post?: BlogPostData }) {
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={loading}>
+      <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-6 flex items-center gap-2 sm:gap-3 border-t border-border bg-background/95 px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <Button type="submit" disabled={loading} className="flex-1 sm:flex-initial">
           {loading
             ? "Сохранение..."
             : post
             ? "Сохранить"
-            : "Создать статью"}
+            : "Создать"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/blog")}
+          className="flex-1 sm:flex-initial"
         >
           Отмена
         </Button>

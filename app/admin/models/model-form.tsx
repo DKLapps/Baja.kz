@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2 } from "lucide-react";
+import { ImageThumbnail } from "@/components/admin/image-thumbnail";
 import { createModel, updateModel } from "@/server/actions/admin/models";
 
 type GenerationItem = {
@@ -259,11 +260,15 @@ export function ModelForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="heroImage">URL hero-изображения</Label>
-            <Input
-              id="heroImage"
-              value={heroImage}
-              onChange={(e) => setHeroImage(e.target.value)}
-            />
+            <div className="flex items-center gap-2">
+              <ImageThumbnail src={heroImage} alt="Hero" />
+              <Input
+                id="heroImage"
+                value={heroImage}
+                onChange={(e) => setHeroImage(e.target.value)}
+                className="flex-1"
+              />
+            </div>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -297,7 +302,7 @@ export function ModelForm({
           )}
           {generations.map((gen, i) => (
             <div key={i} className="rounded-md border p-3 space-y-2">
-              <div className="grid gap-2 sm:grid-cols-4">
+              <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
                 <Input
                   value={gen.name}
                   onChange={(e) =>
@@ -388,14 +393,15 @@ export function ModelForm({
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={loading}>
-          {loading ? "Сохранение..." : model ? "Сохранить" : "Создать модель"}
+      <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-6 flex items-center gap-2 sm:gap-3 border-t border-border bg-background/95 px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <Button type="submit" disabled={loading} className="flex-1 sm:flex-initial">
+          {loading ? "Сохранение..." : model ? "Сохранить" : "Создать"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/models")}
+          className="flex-1 sm:flex-initial"
         >
           Отмена
         </Button>

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2 } from "lucide-react";
+import { ImageThumbnail } from "@/components/admin/image-thumbnail";
 import {
   createProduct,
   updateProduct,
@@ -480,9 +481,15 @@ export function ProductForm({
               {images.map((img: ImageItem, i: number) => (
                 <div
                   key={i}
-                  className="flex items-center gap-2 rounded-md border p-2 text-sm"
+                  className="flex items-center gap-3 rounded-md border p-2 text-sm"
                 >
-                  <span className="flex-1 truncate">{img.url}</span>
+                  <ImageThumbnail
+                    images={images.map((im: ImageItem) => ({ url: im.url }))}
+                    startIndex={i}
+                  />
+                  <span className="flex-1 truncate text-muted-foreground">
+                    {img.url}
+                  </span>
                   <label className="flex items-center gap-1 text-xs">
                     <input
                       type="radio"
@@ -530,14 +537,14 @@ export function ProductForm({
             return (
               <div
                 key={i}
-                className="grid gap-2 rounded-md border p-3 sm:grid-cols-6"
+                className="grid gap-2 rounded-md border p-3 grid-cols-2 sm:grid-cols-6"
               >
                 <select
                   value={compat.brandId}
                   onChange={(e) =>
                     updateCompatibility(i, "brandId", e.target.value)
                   }
-                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                  className="col-span-2 sm:col-span-1 rounded-md border border-input bg-background px-2 py-1 text-sm"
                 >
                   <option value="">Марка</option>
                   {brands.map((b: Brand) => (
@@ -551,7 +558,7 @@ export function ProductForm({
                   onChange={(e) =>
                     updateCompatibility(i, "modelId", e.target.value)
                   }
-                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                  className="col-span-2 sm:col-span-1 rounded-md border border-input bg-background px-2 py-1 text-sm"
                 >
                   <option value="">Модель</option>
                   {filteredModels.map((m: Model) => (
@@ -565,7 +572,7 @@ export function ProductForm({
                   onChange={(e) =>
                     updateCompatibility(i, "generationId", e.target.value)
                   }
-                  className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                  className="col-span-2 sm:col-span-1 rounded-md border border-input bg-background px-2 py-1 text-sm"
                 >
                   <option value="">Поколение</option>
                   {filteredGenerations.map((g: Generation) => (
@@ -592,7 +599,7 @@ export function ProductForm({
                   placeholder="Год до"
                   className="rounded-md border border-input bg-background px-2 py-1 text-sm"
                 />
-                <div className="flex items-center gap-1">
+                <div className="col-span-2 sm:col-span-1 flex items-center gap-1">
                   <input
                     type="text"
                     value={compat.compatibilityNotes}
@@ -635,18 +642,17 @@ export function ProductForm({
             <p className="text-sm text-muted-foreground">Нет характеристик</p>
           )}
           {attributes.map((attr: AttributeItem, i: number) => (
-            <div key={i} className="flex items-center gap-2">
+            <div key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <Input
                 value={attr.name}
                 onChange={(e) => updateAttribute(i, "name", e.target.value)}
                 placeholder="Название"
-                className="flex-1"
+                className="col-span-2 sm:col-span-1"
               />
               <Input
                 value={attr.value}
                 onChange={(e) => updateAttribute(i, "value", e.target.value)}
                 placeholder="Значение"
-                className="flex-1"
               />
               <Button
                 type="button"
@@ -739,18 +745,19 @@ export function ProductForm({
       </Card>
 
       {/* Submit */}
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={loading}>
+      <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-6 flex items-center gap-2 sm:gap-3 border-t border-border bg-background/95 px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <Button type="submit" disabled={loading} className="flex-1 sm:flex-initial">
           {loading
             ? "Сохранение..."
             : product
-            ? "Сохранить изменения"
+            ? "Сохранить"
             : "Создать товар"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/products")}
+          className="flex-1 sm:flex-initial"
         >
           Отмена
         </Button>

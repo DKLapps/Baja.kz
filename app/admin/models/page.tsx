@@ -1,91 +1,127 @@
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
-import { Pencil, Plus } from "lucide-react";
-import { ModelDeleteButton } from "./model-actions";
+import { Plus } from "lucide-react";
+import { AdminFilterSelect } from "@/components/admin/admin-filter-select";
+import { MobileSortBar } from "@/components/admin/mobile-sort-bar";
+import { ModelsTable } from "./models-table";
 
-async function getModels() {
+type SearchParams = Promise<{
+  sort?: string;
+  order?: string;
+  brand?: string;
+  published?: string;
+}>;
+
+const SORTABLE_FIELDS = new Set(["displayName", "yearFrom"]);
+
+async function getData(
+  sort: string,
+  order: "asc" | "desc",
+  brandFilter: string,
+  publishedFilter: string
+) {
   try {
-    return await prisma.model.findMany({
-      include: { brand: { select: { name: true } } },
-      orderBy: { name: "asc" },
-    });
+    const where: Prisma.ModelWhereInput = {};
+    if (brandFilter) where.brandId = brandFilter;
+    if (publishedFilter === "yes") where.isPublished = true;
+    if (publishedFilter === "no") where.isPublished = false;
+
+    const orderBy: Prisma.ModelOrderByWithRelationInput = SORTABLE_FIELDS.has(
+      sort
+    )
+      ? { [sort]: order }
+      : { name: "asc" };
+
+    const [models, brands] = await Promise.all([
+      prisma.model.findMany({
+        where,
+        select: {
+          id: true,
+          displayName: true,
+          heroImage: true,
+          yearFrom: true,
+          yearTo: true,
+          isPublished: true,
+          brand: { select: { name: true } },
+        },
+        orderBy,
+      }),
+      prisma.brand.findMany({
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      }),
+    ]);
+
+    return { models, brands };
   } catch {
     return null;
   }
 }
 
-export default async function AdminModelsPage() {
-  const models = await getModels();
+export default async function AdminModelsPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const sort = params.sort || "displayName";
+  const order: "asc" | "desc" = params.order === "desc" ? "desc" : "asc";
+  const brandFilter = params.brand || "";
+  const publishedFilter = params.published || "";
+  const data = await getData(sort, order, brandFilter, publishedFilter);
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Модели</h1>
-        <Link href="/admin/models/new">
+        <Link href="/admin/models/new" aria-label="Добавить модель">
           <Button>
             <Plus className="size-4" />
-            Добавить
+            <span className="hidden sm:inline">Добавить</span>
           </Button>
         </Link>
       </div>
 
-      {!models && (
+      {data && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <AdminFilterSelect
+            paramName="brand"
+            value={brandFilter}
+            placeholder="Все марки"
+            options={data.brands.map((b) => ({ value: b.id, label: b.name }))}
+          />
+          <AdminFilterSelect
+            paramName="published"
+            value={publishedFilter}
+            placeholder="Публикация"
+            options={[
+              { value: "yes", label: "Опубликовано" },
+              { value: "no", label: "Черновик" },
+            ]}
+          />
+        </div>
+      )}
+
+      <div className="mb-4">
+        <MobileSortBar
+          defaultField="displayName"
+          defaultOrder="asc"
+          fields={[
+            { value: "displayName", label: "Название" },
+            { value: "yearFrom", label: "Годы" },
+          ]}
+        />
+      </div>
+
+      {!data && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           Не удалось загрузить модели.
         </div>
       )}
 
-      {models && (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Название</th>
-                <th className="px-4 py-3">Марка</th>
-                <th className="px-4 py-3">Годы</th>
-                <th className="px-4 py-3">Опубликована</th>
-                <th className="px-4 py-3">Действия</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {models.map((model: typeof models[number]) => (
-                <tr key={model.id} className="hover:bg-muted/40">
-                  <td className="px-4 py-3 font-medium">{model.displayName}</td>
-                  <td className="px-4 py-3">{model.brand.name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {model.yearFrom || "—"} — {model.yearTo || "н.в."}
-                  </td>
-                  <td className="px-4 py-3">
-                    {model.isPublished ? (
-                      <span className="text-primary">Да</span>
-                    ) : (
-                      <span className="text-muted-foreground">Нет</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1">
-                      <Link href={`/admin/models/${model.id}/edit`}>
-                        <Button variant="ghost" size="icon-sm">
-                          <Pencil className="size-3.5" />
-                        </Button>
-                      </Link>
-                      <ModelDeleteButton modelId={model.id} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {models.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                    Модели не найдены
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {data && <ModelsTable models={data.models} />}
     </div>
   );
 }

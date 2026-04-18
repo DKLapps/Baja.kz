@@ -1,34 +1,99 @@
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Pencil, Plus } from "lucide-react";
-import { CategoryDeleteButton } from "./category-actions";
+import { Plus } from "lucide-react";
+import { AdminFilterSelect } from "@/components/admin/admin-filter-select";
+import { MobileSortBar } from "@/components/admin/mobile-sort-bar";
+import { CategoriesTable } from "./categories-table";
 
-async function getCategories() {
+type SearchParams = Promise<{
+  sort?: string;
+  order?: string;
+  published?: string;
+}>;
+
+const SORTABLE_FIELDS = new Set(["name", "slug"]);
+
+async function getCategories(
+  sort: string,
+  order: "asc" | "desc",
+  publishedFilter: string
+) {
   try {
+    const where: Prisma.CategoryWhereInput = {};
+    if (publishedFilter === "yes") where.isPublished = true;
+    if (publishedFilter === "no") where.isPublished = false;
+
+    const orderBy: Prisma.CategoryOrderByWithRelationInput = SORTABLE_FIELDS.has(
+      sort
+    )
+      ? { [sort]: order }
+      : { name: "asc" };
+
     return await prisma.category.findMany({
-      include: { _count: { select: { subcategories: true } } },
-      orderBy: { name: "asc" },
+      where,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        isPublished: true,
+        subcategories: {
+          select: { id: true, name: true, slug: true, isPublished: true },
+          orderBy: { name: "asc" },
+        },
+      },
+      orderBy,
     });
   } catch {
     return null;
   }
 }
 
-export default async function AdminCategoriesPage() {
-  const categories = await getCategories();
+export default async function AdminCategoriesPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const sort = params.sort || "name";
+  const order: "asc" | "desc" = params.order === "desc" ? "desc" : "asc";
+  const publishedFilter = params.published || "";
+  const categories = await getCategories(sort, order, publishedFilter);
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Категории</h1>
-        <Link href="/admin/categories/new">
+        <Link href="/admin/categories/new" aria-label="Добавить категорию">
           <Button>
             <Plus className="size-4" />
-            Добавить
+            <span className="hidden sm:inline">Добавить</span>
           </Button>
         </Link>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <AdminFilterSelect
+          paramName="published"
+          value={publishedFilter}
+          placeholder="Публикация"
+          options={[
+            { value: "yes", label: "Опубликовано" },
+            { value: "no", label: "Черновик" },
+          ]}
+        />
+      </div>
+
+      <div className="mb-4">
+        <MobileSortBar
+          defaultField="name"
+          defaultOrder="asc"
+          fields={[
+            { value: "name", label: "Название" },
+            { value: "slug", label: "Slug" },
+          ]}
+        />
       </div>
 
       {!categories && (
@@ -37,58 +102,7 @@ export default async function AdminCategoriesPage() {
         </div>
       )}
 
-      {categories && (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Название</th>
-                <th className="px-4 py-3">Slug</th>
-                <th className="px-4 py-3">Подкатегории</th>
-                <th className="px-4 py-3">Опубликована</th>
-                <th className="px-4 py-3">Действия</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {categories.map((cat: typeof categories[number]) => (
-                <tr key={cat.id} className="hover:bg-muted/40">
-                  <td className="px-4 py-3 font-medium">{cat.name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{cat.slug}</td>
-                  <td className="px-4 py-3">
-                    <Badge variant="secondary">
-                      {cat._count.subcategories}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3">
-                    {cat.isPublished ? (
-                      <span className="text-primary">Да</span>
-                    ) : (
-                      <span className="text-muted-foreground">Нет</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1">
-                      <Link href={`/admin/categories/${cat.id}/edit`}>
-                        <Button variant="ghost" size="icon-sm">
-                          <Pencil className="size-3.5" />
-                        </Button>
-                      </Link>
-                      <CategoryDeleteButton categoryId={cat.id} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {categories.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                    Категории не найдены
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {categories && <CategoriesTable categories={categories} />}
     </div>
   );
 }

@@ -146,6 +146,23 @@ function extractImages($: cheerio.CheerioAPI, baseUrl: string): string[] {
   return Array.from(resolved).slice(0, 8); // Max 8 images per product
 }
 
+function cleanDescriptionText(raw: string): string {
+  if (!raw) return "";
+  const text = raw
+    // Complete CSS rules
+    .replace(/[.#*\[][^{}]{0,300}\{[^}]*\}/g, "")
+    // Unterminated CSS rules at tail (for pre-truncated strings)
+    .replace(/[.#*\[][^{}]{0,300}\{[^}]*$/g, "")
+    // <style>/<script>
+    .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text || text.length < 15) return "";
+  if (/^[.#*\[]|[{}]/.test(text)) return "";
+  return text;
+}
+
 function extractDescription($: cheerio.CheerioAPI): string {
   // 1. Meta description
   const metaDesc = $('meta[name="description"]').attr("content") || "";
@@ -166,15 +183,25 @@ function extractDescription($: cheerio.CheerioAPI): string {
 
   let pageDesc = "";
   for (const sel of descSelectors) {
-    const text = $(sel).first().text().trim();
+    const $el = $(sel).first();
+    if ($el.length === 0) continue;
+    // Remove style/script/PB-style nodes before reading text, don't mutate DOM
+    const $clone = $el.clone();
+    $clone.find("style, script, [data-pb-style], noscript").remove();
+    const text = cleanDescriptionText($clone.text());
     if (text && text.length > 30) {
       pageDesc = text.slice(0, 500);
       break;
     }
   }
 
-  // Return the longest
-  return [ldDesc, pageDesc, metaDesc].sort((a, b) => b.length - a.length)[0] || "";
+  // Return the longest (all already cleaned)
+  const cleanedLd = cleanDescriptionText(ldDesc);
+  const cleanedMeta = cleanDescriptionText(metaDesc);
+  return (
+    [cleanedLd, pageDesc, cleanedMeta].sort((a, b) => b.length - a.length)[0] ||
+    ""
+  );
 }
 
 function extractSpecs($: cheerio.CheerioAPI): Record<string, string> {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -11,6 +12,8 @@ import {
   MessageSquare,
   ExternalLink,
   LogOut,
+  Menu,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +33,27 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Close on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  // Close on Escape, prevent body scroll when open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
 
   if (pathname === "/admin/login") {
     return <>{children}</>;
@@ -43,11 +67,37 @@ export default function AdminLayout({
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 z-40 flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-        <div className="border-b border-sidebar-border px-5 py-4">
-          <h1 className="text-base font-bold tracking-tight">Админ-панель</h1>
-          <p className="text-xs text-muted-foreground">Baja</p>
+      <aside
+        className={cn(
+          "fixed left-0 top-0 z-40 flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-200 ease-out",
+          mobileOpen ? "translate-x-0" : "-translate-x-full",
+          "lg:translate-x-0"
+        )}
+        aria-label="Боковая панель админки"
+      >
+        <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-4">
+          <div>
+            <h1 className="text-base font-bold tracking-tight">Админ-панель</h1>
+            <p className="text-xs text-muted-foreground">Baja</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Закрыть меню"
+            className="grid size-8 place-items-center rounded-md text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground lg:hidden"
+          >
+            <X className="size-4" />
+          </button>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
@@ -93,8 +143,21 @@ export default function AdminLayout({
       </aside>
 
       {/* Main content */}
-      <div className="ml-64 flex-1">
-        <main className="p-6">{children}</main>
+      <div className="flex-1 min-w-0 lg:ml-64">
+        {/* Mobile top bar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Открыть меню"
+            className="grid size-9 place-items-center rounded-md border border-border bg-background hover:bg-muted transition-colors"
+          >
+            <Menu className="size-4" />
+          </button>
+          <span className="text-sm font-semibold">Админ-панель</span>
+        </header>
+
+        <main className="p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );
