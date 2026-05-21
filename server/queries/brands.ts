@@ -38,3 +38,24 @@ export async function getProductBrands() {
     orderBy: { name: "asc" },
   });
 }
+
+export async function getProductBrandBySlug(slug: string) {
+  return prisma.productBrand.findUnique({
+    where: { slug },
+    include: {
+      products: {
+        where: { isPublished: true },
+        include: {
+          images: { where: { isPrimary: true }, take: 1 },
+          category: { select: { name: true, slug: true } },
+          productBrand: { select: { name: true } },
+          compatibilities: {
+            include: { model: { select: { displayName: true } } },
+            take: 3,
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+}

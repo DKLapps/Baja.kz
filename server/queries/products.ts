@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { expandSearchTerm } from "@/lib/search-synonyms";
 
 export type ProductFilters = {
   modelSlugs?: string[];
   categorySlugs?: string[];
-  subcategorySlug?: string;
+  subcategorySlugs?: string[];
   productBrandSlugs?: string[];
   search?: string;
   page?: number;
@@ -17,29 +18,39 @@ function buildSearchCondition(search: string): Prisma.ProductWhereInput {
   if (terms.length === 0) return {};
 
   // Each term must match at least one field (AND between terms)
-  const termConditions: Prisma.ProductWhereInput[] = terms.map((term) => ({
-    OR: [
+  const termConditions: Prisma.ProductWhereInput[] = terms.map((term) => {
+    const or: Prisma.ProductWhereInput[] = [
       { name: { contains: term, mode: "insensitive" } },
       { sku: { contains: term, mode: "insensitive" } },
       { shortDescription: { contains: term, mode: "insensitive" } },
       { description: { contains: term, mode: "insensitive" } },
       { productBrand: { name: { contains: term, mode: "insensitive" } } },
       { category: { name: { contains: term, mode: "insensitive" } } },
+      { subcategory: { name: { contains: term, mode: "insensitive" } } },
       { attributes: { some: { value: { contains: term, mode: "insensitive" } } } },
-    ],
-  }));
+    ];
+
+    // Russian part terms with no matching taxonomy name (e.g. "пружина", "лебёдка")
+    const synonym = expandSearchTerm(term);
+    if (synonym?.categorySlugs)
+      or.push({ category: { slug: { in: synonym.categorySlugs } } });
+    if (synonym?.subcategorySlugs)
+      or.push({ subcategory: { slug: { in: synonym.subcategorySlugs } } });
+
+    return { OR: or };
+  });
 
   return termConditions.length === 1 ? termConditions[0] : { AND: termConditions };
 }
 
 function buildWhere(filters: ProductFilters): Prisma.ProductWhereInput {
-  const { modelSlugs, categorySlugs, subcategorySlug, productBrandSlugs, search } = filters;
+  const { modelSlugs, categorySlugs, subcategorySlugs, productBrandSlugs, search } = filters;
   const where: Prisma.ProductWhereInput = { isPublished: true };
 
   if (categorySlugs?.length)
     where.category = { slug: { in: categorySlugs } };
-  if (subcategorySlug)
-    where.subcategory = { slug: subcategorySlug };
+  if (subcategorySlugs?.length)
+    where.subcategory = { slug: { in: subcategorySlugs } };
   if (productBrandSlugs?.length)
     where.productBrand = { slug: { in: productBrandSlugs } };
   if (modelSlugs?.length)
@@ -85,6 +96,7 @@ export async function getProducts(filters: ProductFilters = {}) {
 
 export type AvailableFilters = {
   categories: { slug: string; count: number }[];
+  subcategories: { slug: string; count: number }[];
   models: { slug: string; count: number }[];
   brands: { slug: string; count: number }[];
 };
@@ -94,6 +106,15 @@ export async function getAvailableFilters(filters: ProductFilters): Promise<Avai
 
   // Base conditions that apply to all sub-queries
   const baseSearch = search ? buildSearchCondition(search) : {};
+
+  // For subcategories: count products matching all current filters except subcategory
+  const subcategoryWhere: Prisma.ProductWhereInput = {
+    isPublished: true,
+    ...baseSearch,
+    ...(modelSlugs?.length ? { compatibilities: { some: { model: { slug: { in: modelSlugs } } } } } : {}),
+    ...(productBrandSlugs?.length ? { productBrand: { slug: { in: productBrandSlugs } } } : {}),
+    ...(categorySlugs?.length ? { category: { slug: { in: categorySlugs } } } : {}),
+  };
 
   // For categories: count products matching model + brand filters (NOT category filter)
   const categoryWhere: Prisma.ProductWhereInput = {
@@ -119,7 +140,7 @@ export async function getAvailableFilters(filters: ProductFilters): Promise<Avai
     ...(categorySlugs?.length ? { category: { slug: { in: categorySlugs } } } : {}),
   };
 
-  const [categoryResults, modelResults, brandResults] = await Promise.all([
+  const [categoryResults, subcategoryResults, modelResults, brandResults] = await Promise.all([
     prisma.category.findMany({
       where: { isPublished: true },
       select: {
@@ -127,6 +148,16 @@ export async function getAvailableFilters(filters: ProductFilters): Promise<Avai
         _count: { select: { products: { where: categoryWhere } } },
       },
     }),
+    // Subcategories scoped to selected categories (empty when no category chosen)
+    categorySlugs?.length
+      ? prisma.subcategory.findMany({
+          where: { isPublished: true, category: { slug: { in: categorySlugs } } },
+          select: {
+            slug: true,
+            _count: { select: { products: { where: subcategoryWhere } } },
+          },
+        })
+      : Promise.resolve([] as { slug: string; _count: { products: number } }[]),
     prisma.model.findMany({
       where: { isPublished: true },
       select: {
@@ -151,6 +182,7 @@ export async function getAvailableFilters(filters: ProductFilters): Promise<Avai
 
   return {
     categories: categoryResults.map((c) => ({ slug: c.slug, count: c._count.products })),
+    subcategories: subcategoryResults.map((s) => ({ slug: s.slug, count: s._count.products })),
     models: modelResults.map((m) => ({ slug: m.slug, count: m._count.compatibilities })),
     brands: brandResults.map((b) => ({ slug: b.slug, count: b._count.products })),
   };

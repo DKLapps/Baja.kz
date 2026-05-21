@@ -1,3 +1,5 @@
+import { withMetric } from "@/lib/units";
+
 type Attribute = {
   id: string;
   name: string;
@@ -35,7 +37,7 @@ export function ProductAttributes({ attributes }: ProductAttributesProps) {
               <td className="py-3 pr-4 font-medium text-muted-foreground">
                 {attr.name}
               </td>
-              <td className="py-3">{attr.value}</td>
+              <td className="py-3">{withMetric(attr.value)}</td>
             </tr>
           ))}
         </tbody>

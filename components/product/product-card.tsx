@@ -10,6 +10,7 @@ type ProductCardProps = {
     price: unknown;
     status: string;
     productBrand: { name: string } | null;
+    category?: { name: string } | null;
     images: { url: string; alt: string | null }[];
     compatibilities: { model: { displayName: string }; yearFrom: number | null; yearTo: number | null }[];
   };
@@ -73,10 +74,19 @@ export function ProductCard({ product }: ProductCardProps) {
           {product.name}
         </h3>
 
-        {compatLabel && (
-          <Badge variant="secondary" className="mt-1.5 hidden w-fit text-[11px] sm:inline-flex">
-            {compatLabel}
-          </Badge>
+        {(product.category || compatLabel) && (
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {product.category && (
+              <Badge variant="outline" className="text-[10px] sm:text-[11px]">
+                {product.category.name}
+              </Badge>
+            )}
+            {compatLabel && (
+              <Badge variant="secondary" className="text-[10px] sm:text-[11px]">
+                {compatLabel}
+              </Badge>
+            )}
+          </div>
         )}
 
         <div className="mt-auto pt-2 sm:pt-3">

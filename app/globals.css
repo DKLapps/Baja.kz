@@ -92,6 +92,17 @@ body {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Type scale — bottom steps enlarged for legibility (RU e-commerce),
+     headings (xl and up) keep Tailwind defaults so hierarchy stays intact */
+  --text-xs: 0.8125rem; /* 13px */
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.9375rem; /* 15px */
+  --text-sm--line-height: 1.4rem;
+  --text-base: 1.0625rem; /* 17px */
+  --text-base--line-height: 1.65rem;
+  --text-lg: 1.1875rem; /* 19px */
+  --text-lg--line-height: 1.85rem;
 }
 
 @layer base {

@@ -6,8 +6,8 @@ import { getCachedModels } from "@/server/queries/models";
 import { getCachedCategories } from "@/server/queries/categories";
 import { getCachedProductBrands } from "@/server/queries/brands";
 import { FilterSidebar } from "@/components/catalog/filter-sidebar";
-import { ProductGrid } from "@/components/catalog/product-grid";
-import { ProductGridSkeleton } from "@/components/catalog/product-grid-skeleton";
+import { ProductGridInfinite } from "@/components/catalog/product-grid-infinite";
+import { ActiveFilterChips, type ActiveFilter } from "@/components/catalog/active-filter-chips";
 
 export const revalidate = 60;
 
@@ -57,28 +57,37 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const modelSlugs = parseSlugs(getParam(params, "model"));
   const categorySlugs = parseSlugs(getParam(params, "category"));
   const brandSlugs = parseSlugs(getParam(params, "brand"));
+  const subcategorySlugs = parseSlugs(getParam(params, "subcategory"));
   const search = getParam(params, "search");
-  const page = Math.max(1, Number(getParam(params, "page")) || 1);
 
   const filters = {
     modelSlugs: modelSlugs.length ? modelSlugs : undefined,
     categorySlugs: categorySlugs.length ? categorySlugs : undefined,
     productBrandSlugs: brandSlugs.length ? brandSlugs : undefined,
+    subcategorySlugs: subcategorySlugs.length ? subcategorySlugs : undefined,
     search: search || undefined,
   };
 
-  // Cached reference data + filtered product query + available filter counts
+  // Cached reference data + first page of products + available filter counts.
+  // Infinite scroll loads further pages client-side via /api/products.
   const [models, categories, productBrands, result, availableFilters] = await Promise.all([
     getCachedModels(),
     getCachedCategories(),
     getCachedProductBrands(),
-    getProducts({ ...filters, page }).catch(() => ({
+    getProducts({ ...filters, page: 1 }).catch(() => ({
       products: [], total: 0, page: 1, pageSize: 12, totalPages: 0,
     })),
     getAvailableFilters(filters).catch(() => ({
-      categories: [], models: [], brands: [],
+      categories: [], subcategories: [], models: [], brands: [],
     })),
   ]);
+
+  // Subcategories belonging to the selected categories (for the filter sidebar)
+  const subcategoryOptions = categorySlugs.length
+    ? categories
+        .filter((c) => categorySlugs.includes(c.slug))
+        .flatMap((c) => c.subcategories.map((s) => ({ slug: s.slug, name: s.name })))
+    : [];
 
   // Dynamic heading
   const activeModels = modelSlugs.length
@@ -101,12 +110,37 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     heading = `${activeCategories.map((c) => c.name).join(", ")}`;
   }
 
-  // Pagination params
-  const cleanParams: Record<string, string> = {};
-  if (modelSlugs.length) cleanParams.model = modelSlugs.join(",");
-  if (categorySlugs.length) cleanParams.category = categorySlugs.join(",");
-  if (brandSlugs.length) cleanParams.brand = brandSlugs.join(",");
-  if (search) cleanParams.search = search;
+  // Decimal price isn't safe to pass to a Client Component — convert to number
+  const initialProducts = result.products.map((p) => ({
+    ...p,
+    price: p.price != null ? Number(p.price) : null,
+  }));
+
+  // Active filters as removable chips
+  const allSubcategories = categories.flatMap((c) => c.subcategories);
+  const activeFilters: ActiveFilter[] = [
+    ...modelSlugs.map((slug) => ({
+      type: "model" as const,
+      value: slug,
+      label: models.find((m) => m.slug === slug)?.displayName ?? slug,
+    })),
+    ...categorySlugs.map((slug) => ({
+      type: "category" as const,
+      value: slug,
+      label: categories.find((c) => c.slug === slug)?.name ?? slug,
+    })),
+    ...subcategorySlugs.map((slug) => ({
+      type: "subcategory" as const,
+      value: slug,
+      label: allSubcategories.find((s) => s.slug === slug)?.name ?? slug,
+    })),
+    ...brandSlugs.map((slug) => ({
+      type: "brand" as const,
+      value: slug,
+      label: productBrands.find((b) => b.slug === slug)?.name ?? slug,
+    })),
+    ...(search ? [{ type: "search" as const, value: search, label: `Поиск: ${search}` }] : []),
+  ];
 
   return (
     <section className="py-8 md:py-12">
@@ -136,21 +170,19 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <FilterSidebar
               models={models}
               categories={categories}
+              subcategories={subcategoryOptions}
               productBrands={productBrands}
               availableFilters={availableFilters}
             />
           </Suspense>
 
           <div className="min-w-0 flex-1">
-            <Suspense fallback={<ProductGridSkeleton />}>
-              <ProductGrid
-                products={result.products}
-                page={result.page}
-                totalPages={result.totalPages}
-                total={result.total}
-                searchParams={cleanParams}
-              />
-            </Suspense>
+            <ActiveFilterChips filters={activeFilters} />
+            <ProductGridInfinite
+              initialProducts={initialProducts}
+              total={result.total}
+              totalPages={result.totalPages}
+            />
           </div>
         </div>
       </div>

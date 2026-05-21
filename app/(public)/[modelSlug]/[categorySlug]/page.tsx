@@ -96,8 +96,8 @@ export default async function ModelCategoryPage({
   return (
     <section className="py-8 md:py-12">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        {/* Breadcrumb-like back link */}
-        <nav className="mb-4 text-sm text-muted-foreground">
+        {/* Breadcrumb-like back link — hidden on mobile, header back button handles navigation */}
+        <nav className="mb-4 hidden text-sm text-muted-foreground md:block">
           <Link href={`/${model.slug}`} className="hover:text-foreground">
             {model.displayName}
           </Link>

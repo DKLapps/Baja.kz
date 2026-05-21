@@ -1,12 +1,25 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Phone } from "lucide-react";
-import { NAV_LINKS } from "@/lib/constants";
+import { Phone, Search } from "lucide-react";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { getCachedCategories } from "@/server/queries/categories";
+import { MainNav } from "./main-nav";
 import { MobileNav } from "./mobile-nav";
 import { MobileBackButton } from "./mobile-back-button";
 
-export function Header() {
+export async function Header() {
+  let categories: { slug: string; name: string; subcategories: { slug: string; name: string }[] }[] = [];
+  try {
+    const data = await getCachedCategories();
+    categories = data.map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      subcategories: c.subcategories.map((s) => ({ slug: s.slug, name: s.name })),
+    }));
+  } catch {
+    // DB unavailable — render nav without mega-menu
+  }
+
   return (
     <header className="sticky top-0 z-50 bg-header-bg text-header-foreground">
       <div className="mx-auto flex h-14 max-w-7xl items-center px-4 md:h-16 md:px-6">
@@ -43,21 +56,23 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Desktop nav */}
-        <nav className="hidden flex-1 items-center justify-center gap-1 md:flex">
-          {NAV_LINKS.map((link: typeof NAV_LINKS[number]) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-header-muted transition-colors hover:text-header-foreground"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        {/* Desktop nav with catalog mega-menu */}
+        <MainNav categories={categories} />
 
         {/* Right slot */}
         <div className="flex items-center gap-2">
+          {/* Global search — desktop */}
+          <form action="/catalog" className="relative hidden lg:block" role="search">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-header-muted" />
+            <input
+              type="text"
+              name="search"
+              placeholder="Поиск запчастей..."
+              aria-label="Поиск запчастей"
+              className="h-9 w-56 rounded-lg border border-white/15 bg-white/10 pl-9 pr-3 text-sm text-header-foreground outline-none transition-colors placeholder:text-header-muted focus:border-white/30 focus:bg-white/15"
+            />
+          </form>
+
           {/* WhatsApp CTA — desktop */}
           <a
             href={getWhatsAppUrl()}
@@ -70,7 +85,7 @@ export function Header() {
           </a>
 
           {/* Mobile hamburger */}
-          <MobileNav />
+          <MobileNav categories={categories} />
         </div>
       </div>
     </header>

@@ -80,7 +80,6 @@ export default async function ModelPage({ params }: ModelPageProps) {
         brandName={model.brand.name}
         yearFrom={model.yearFrom}
         yearTo={model.yearTo}
-        shortDescription={model.shortDescription}
         firstCategorySlug={firstCategorySlug}
         modelSlug={model.slug}
       />

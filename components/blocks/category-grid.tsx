@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Wrench, Lightbulb, ArrowUpDown, LifeBuoy, Compass } from "lucide-react";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
-  suspension: <ArrowUpDown className="size-6" />,
-  lighting: <Lightbulb className="size-6" />,
-  accessories: <Wrench className="size-6" />,
-  recovery: <LifeBuoy className="size-6" />,
-  expedition: <Compass className="size-6" />,
+  suspension: <ArrowUpDown className="size-5" />,
+  lighting: <Lightbulb className="size-5" />,
+  accessories: <Wrench className="size-5" />,
+  recovery: <LifeBuoy className="size-5" />,
+  expedition: <Compass className="size-5" />,
 };
 
 const FALLBACK_CATEGORIES = [
@@ -51,7 +51,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
   const items = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
 
   return (
-    <section className="bg-muted/50 py-10 md:py-20">
+    <section className="py-10 md:py-14">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
           Категории
@@ -61,17 +61,14 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
             <Link
               key={cat.slug}
               href={`/catalog?category=${cat.slug}`}
-              className="group rounded-xl border border-border bg-card p-4 transition-all hover:border-accent hover:shadow-md sm:p-6"
+              className="group flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 transition-all hover:border-accent hover:bg-muted"
             >
-              <div className="flex size-10 items-center justify-center rounded-lg bg-accent/10 text-accent">
-                {CATEGORY_ICONS[cat.slug] ?? <Wrench className="size-6" />}
-              </div>
-              <h3 className="mt-4 text-base font-semibold">{cat.name}</h3>
-              {cat.description && (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {cat.description}
-                </p>
-              )}
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground [&_svg]:size-5">
+                {CATEGORY_ICONS[cat.slug] ?? <Wrench className="size-5" />}
+              </span>
+              <span className="text-sm font-semibold leading-tight md:text-base">
+                {cat.name}
+              </span>
             </Link>
           ))}
         </div>

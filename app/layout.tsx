@@ -19,9 +19,14 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: {
     template: `%s | ${SITE_NAME}`,
-    default: `${SITE_NAME} — Автодетали из США`,
+    default: `${SITE_NAME} — Автодетали из США в Казахстане`,
   },
   description: SITE_DESCRIPTION,
+  openGraph: {
+    siteName: SITE_NAME,
+    locale: "ru_KZ",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

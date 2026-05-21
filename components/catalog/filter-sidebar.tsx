@@ -16,6 +16,7 @@ type FilterOption = {
 interface FilterSidebarProps {
   models: FilterOption[];
   categories: FilterOption[];
+  subcategories: FilterOption[];
   productBrands: FilterOption[];
   availableFilters: AvailableFilters;
 }
@@ -40,6 +41,7 @@ function useFilterLogic() {
 
   const currentModels = parseSlugs(searchParams.get("model"));
   const currentCategories = parseSlugs(searchParams.get("category"));
+  const currentSubcategories = parseSlugs(searchParams.get("subcategory"));
   const currentBrands = parseSlugs(searchParams.get("brand"));
   const currentSearch = searchParams.get("search") ?? "";
 
@@ -97,18 +99,21 @@ function useFilterLogic() {
   const hasFilters =
     currentModels.length > 0 ||
     currentCategories.length > 0 ||
+    currentSubcategories.length > 0 ||
     currentBrands.length > 0 ||
     !!currentSearch;
 
   const activeCount =
     currentModels.length +
     currentCategories.length +
+    currentSubcategories.length +
     currentBrands.length +
     (currentSearch ? 1 : 0);
 
   return {
     currentModels,
     currentCategories,
+    currentSubcategories,
     currentBrands,
     currentSearch,
     updateSearch,
@@ -272,6 +277,7 @@ function buildOptions(
 function MobileFilters({
   models,
   categories,
+  subcategories,
   productBrands,
   availableFilters,
 }: FilterSidebarProps) {
@@ -279,6 +285,7 @@ function MobileFilters({
   const {
     currentModels,
     currentCategories,
+    currentSubcategories,
     currentBrands,
     currentSearch,
     updateSearch,
@@ -305,6 +312,7 @@ function MobileFilters({
 
   const modelOptions = buildOptions(models, availableFilters.models, "displayName");
   const categoryOptions = buildOptions(categories, availableFilters.categories);
+  const subcategoryOptions = buildOptions(subcategories, availableFilters.subcategories);
   const brandOptions = buildOptions(productBrands, availableFilters.brands);
 
   return (
@@ -363,6 +371,14 @@ function MobileFilters({
                 activeSlugs={currentCategories}
                 onToggle={(slug) => toggleSlug("category", currentCategories, slug)}
               />
+              {subcategoryOptions.length > 0 && (
+                <FilterChips
+                  title="Подкатегория"
+                  options={subcategoryOptions}
+                  activeSlugs={currentSubcategories}
+                  onToggle={(slug) => toggleSlug("subcategory", currentSubcategories, slug)}
+                />
+              )}
               <FilterChips
                 title="Бренд"
                 options={brandOptions}
@@ -401,6 +417,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
   const {
     currentModels,
     currentCategories,
+    currentSubcategories,
     currentBrands,
     currentSearch,
     updateSearch,
@@ -417,6 +434,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
 
   const modelOptions = buildOptions(props.models, props.availableFilters.models, "displayName");
   const categoryOptions = buildOptions(props.categories, props.availableFilters.categories);
+  const subcategoryOptions = buildOptions(props.subcategories, props.availableFilters.subcategories);
   const brandOptions = buildOptions(props.productBrands, props.availableFilters.brands);
 
   return (
@@ -463,6 +481,14 @@ export function FilterSidebar(props: FilterSidebarProps) {
               activeSlugs={currentCategories}
               onToggle={(slug) => toggleSlug("category", currentCategories, slug)}
             />
+            {subcategoryOptions.length > 0 && (
+              <FilterSection
+                title="Подкатегория"
+                options={subcategoryOptions}
+                activeSlugs={currentSubcategories}
+                onToggle={(slug) => toggleSlug("subcategory", currentSubcategories, slug)}
+              />
+            )}
             <FilterSection
               title="Бренд"
               options={brandOptions}

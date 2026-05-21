@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, Phone, ChevronRight, ShoppingBag, Truck, Info, MessageCircle, Search } from "lucide-react";
+import { Menu, X, Phone, ChevronRight, ChevronDown, ShoppingBag, Truck, Info, MessageCircle, Search } from "lucide-react";
 import { NAV_LINKS } from "@/lib/constants";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -25,8 +25,15 @@ const NAV_ICONS: Record<string, React.ReactNode> = {
   "/contacts": <MessageCircle className="size-5" />,
 };
 
-export function MobileNav() {
+type NavCategory = {
+  slug: string;
+  name: string;
+  subcategories: { slug: string; name: string }[];
+};
+
+export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const pathname = usePathname();
 
   // Close on route change
@@ -108,6 +115,62 @@ export function MobileNav() {
                 </Link>
               ))}
             </div>
+
+            {/* Divider */}
+            <div className="mx-4 my-3 border-t border-border" />
+
+            {/* Categories with subcategories */}
+            {categories.length > 0 && (
+              <div className="px-2">
+                <h3 className="mb-1 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Категории
+                </h3>
+                {categories.map((cat) => {
+                  const isOpen = expanded === cat.slug;
+                  return (
+                    <div key={cat.slug}>
+                      <div className="flex items-center">
+                        <Link
+                          href={`/catalog?category=${cat.slug}`}
+                          onClick={() => setOpen(false)}
+                          className="flex-1 rounded-xl px-4 py-3 text-base font-medium transition-colors hover:bg-muted active:bg-muted"
+                        >
+                          {cat.name}
+                        </Link>
+                        {cat.subcategories.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setExpanded(isOpen ? null : cat.slug)}
+                            aria-expanded={isOpen}
+                            aria-label={isOpen ? "Свернуть" : "Развернуть"}
+                            className="flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted"
+                          >
+                            <ChevronDown
+                              className={`size-5 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                            />
+                          </button>
+                        )}
+                      </div>
+                      {isOpen && cat.subcategories.length > 0 && (
+                        <ul className="mb-1 ml-5 space-y-0.5 border-l border-border pl-3">
+                          {cat.subcategories.map((sub) => (
+                            <li key={sub.slug}>
+                              <Link
+                                href={`/catalog?category=${cat.slug}&subcategory=${sub.slug}`}
+                                onClick={() => setOpen(false)}
+                                className="block rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              >
+                                {sub.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Divider */}
             <div className="mx-4 my-3 border-t border-border" />

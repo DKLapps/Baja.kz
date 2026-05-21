@@ -39,8 +39,8 @@ export default async function HomePage() {
   return (
     <>
       <HeroSection />
-      <ModelSelector models={models} />
       <CategoryGrid categories={categories} />
+      <ModelSelector models={models} />
       <FeaturedProducts products={featuredProducts} />
 
       <section className="bg-muted/50 py-12 md:py-16">

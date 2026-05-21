@@ -1,0 +1,125 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { ProductCard } from "@/components/product/product-card";
+
+type Product = Parameters<typeof ProductCard>[0]["product"];
+
+interface ProductGridInfiniteProps {
+  initialProducts: Product[];
+  total: number;
+  totalPages: number;
+}
+
+export function ProductGridInfinite({
+  initialProducts,
+  totalPages,
+}: ProductGridInfiniteProps) {
+  const searchParams = useSearchParams();
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(totalPages > 1);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  // Reset when the server sends a fresh first page (filters changed)
+  useEffect(() => {
+    setProducts(initialProducts);
+    setPage(1);
+    setHasMore(totalPages > 1);
+  }, [initialProducts, totalPages]);
+
+  const loadMore = useCallback(async () => {
+    if (loading || !hasMore) return;
+    setLoading(true);
+    const next = page + 1;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(next));
+    try {
+      const res = await fetch(`/api/products?${params.toString()}`);
+      if (!res.ok) throw new Error("fetch failed");
+      const data = await res.json();
+      setProducts((prev) => [...prev, ...data.products]);
+      setPage(next);
+      setHasMore(next < data.totalPages);
+    } catch {
+      // Stop trying on error; user can retry by scrolling again later
+    } finally {
+      setLoading(false);
+    }
+  }, [loading, hasMore, page, searchParams]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore();
+      },
+      { rootMargin: "600px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loadMore, hasMore]);
+
+  if (products.length === 0) {
+    const hasFilters = searchParams.toString().length > 0;
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <svg
+          className="size-12 text-muted-foreground"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+          />
+        </svg>
+        <h3 className="mt-4 text-lg font-semibold">Товары не найдены</h3>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+          {hasFilters
+            ? "Попробуйте изменить параметры фильтрации или сбросить фильтры"
+            : "В каталоге пока нет товаров"}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div
+        className="grid grid-cols-2 gap-3 lg:grid-cols-3"
+        role="list"
+        aria-label="Список товаров"
+      >
+        {products.map((product, i) => (
+          <div key={`${product.slug}-${i}`} role="listitem">
+            <ProductCard product={product} />
+          </div>
+        ))}
+      </div>
+
+      {hasMore && (
+        <div ref={sentinelRef} className="flex justify-center py-10">
+          {loading ? (
+            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          ) : (
+            <button
+              type="button"
+              onClick={loadMore}
+              className="rounded-xl border border-border bg-card px-6 py-2.5 text-sm font-semibold transition-colors hover:border-accent hover:bg-muted"
+            >
+              Показать ещё
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
