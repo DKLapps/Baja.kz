@@ -1,16 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { SITE_NAME } from "@/lib/constants";
 import { getProductBySlug } from "@/server/queries/products";
+import { absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/metadata";
+import { productImageSrc } from "@/lib/images";
+import {
+  descriptionParagraphs,
+  productHeading,
+  productSeoDescription,
+  productSeoTitle,
+} from "@/lib/product-text";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductInfo } from "@/components/product/product-info";
 import { CompatibilityTable } from "@/components/product/compatibility-table";
 import { ProductAttributes } from "@/components/product/product-attributes";
 import { RelatedProducts } from "@/components/product/related-products";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
 import { StickyProductCta } from "@/components/product/sticky-product-cta";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { JsonLd, createProductJsonLd } from "@/components/seo/json-ld";
 
 export const revalidate = 3600;
 
@@ -18,69 +25,66 @@ type ProductPageProps = {
   params: Promise<{ slug: string }>;
 };
 
+async function loadProduct(slug: string) {
+  try {
+    return await getProductBySlug(slug);
+  } catch {
+    return null; // DB unavailable
+  }
+}
+
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  let product: Awaited<ReturnType<typeof getProductBySlug>> = null;
-  try {
-    product = await getProductBySlug(slug);
-  } catch {
-    // DB unavailable
-  }
-  if (!product) return { title: "Товар не найден" };
+  const product = await loadProduct(slug);
+  // notFound() here (not just in the page) so the response is a real 404,
+  // not a 200 + noindex soft-404.
+  if (!product) notFound();
+
+  const title = productSeoTitle(product);
+  const description = productSeoDescription(product);
+  const url = absoluteUrl(`/product/${product.slug}`);
+  const image = product.ogImage ?? (product.images[0] && productImageSrc(product.images[0].url));
 
   return {
-    title:
-      product.seoTitle ??
-      `${product.name} — купить ${product.category.name.toLowerCase()} | ${SITE_NAME}`,
-    description:
-      product.seoDescription ??
-      product.shortDescription ??
-      `${product.name} — ${product.category.name} для пикапов и внедорожников. Доставка из США.`,
+    title,
+    description,
+    alternates: { canonical: url },
     openGraph: {
-      images: product.ogImage
-        ? [product.ogImage]
-        : product.images[0]
-          ? [product.images[0].url]
-          : undefined,
+      title,
+      description,
+      url,
+      type: "website",
+      locale: "ru_KZ",
+      images: image ? [{ url: image, alt: product.name }] : [DEFAULT_OG_IMAGE],
     },
   };
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  let product: Awaited<ReturnType<typeof getProductBySlug>> = null;
-  try {
-    product = await getProductBySlug(slug);
-  } catch {
-    // DB unavailable
-  }
-
+  const product = await loadProduct(slug);
   if (!product) notFound();
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.shortDescription,
-    image: product.images[0]?.url,
-    sku: product.sku,
-    brand: product.productBrand
-      ? { "@type": "Brand", name: product.productBrand.name }
-      : undefined,
-    offers: {
-      "@type": "Offer",
-      price: product.price?.toString(),
-      priceCurrency: product.currency || "USD",
-      availability:
-        product.status === "in_stock"
-          ? "https://schema.org/InStock"
-          : "https://schema.org/PreOrder",
-    },
-  };
+  const heading = productHeading(product);
+  const paragraphs = descriptionParagraphs(product.description);
+  const price = product.price != null ? Number(product.price) : null;
 
-  const hasDescription = !!product.description;
+  const productJsonLd = createProductJsonLd({
+    name: heading,
+    slug: product.slug,
+    description: product.shortDescription ?? paragraphs[0] ?? null,
+    sku: product.sku,
+    brandName: product.productBrand?.name,
+    categoryName: product.category.name,
+    images: product.images.map((i) => productImageSrc(i.url)),
+    priceType: product.priceType,
+    price,
+    currency: product.currency,
+    status: product.status,
+  });
+
   const hasAttributes = product.attributes.length > 0;
   const hasCompatibilities = product.compatibilities.length > 0;
   const hasShippingInfo =
@@ -88,28 +92,39 @@ export default async function ProductPage({ params }: ProductPageProps) {
     !!product.installationNotes ||
     !!product.warrantyNotes;
 
+  const sections = [
+    { id: "description", label: "Описание", show: true },
+    { id: "specs", label: "Характеристики", show: hasAttributes },
+    { id: "compatibility", label: "Совместимость", show: hasCompatibilities },
+    { id: "shipping", label: "Доставка и гарантия", show: hasShippingInfo },
+  ].filter((s) => s.show);
+
+  const categoryHref = `/catalog?category=${product.category.slug}`;
+
   return (
     <>
-      {/* JSON-LD */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      {productJsonLd && <JsonLd data={productJsonLd} />}
 
-      {/* Breadcrumb-like top area — hidden on mobile, back button handles navigation */}
+      {/* Breadcrumbs — real links + BreadcrumbList JSON-LD */}
       <div className="hidden bg-muted/30 md:block">
-        <div className="mx-auto max-w-7xl px-4 py-3 text-xs text-muted-foreground md:px-6">
-          <span>Каталог</span>
-          <span className="mx-1.5">/</span>
-          <span>{product.category.name}</span>
-          {product.subcategory && (
-            <>
-              <span className="mx-1.5">/</span>
-              <span>{product.subcategory.name}</span>
-            </>
-          )}
-          <span className="mx-1.5">/</span>
-          <span className="text-foreground">{product.name}</span>
+        <div className="mx-auto max-w-7xl px-4 py-3 md:px-6">
+          <Breadcrumbs
+            className="text-xs"
+            currentPath={`/product/${product.slug}`}
+            items={[
+              { label: "Каталог", href: "/catalog" },
+              { label: product.category.name, href: categoryHref },
+              ...(product.subcategory
+                ? [
+                    {
+                      label: product.subcategory.name,
+                      href: `${categoryHref}&subcategory=${product.subcategory.slug}`,
+                    },
+                  ]
+                : []),
+              { label: heading },
+            ]}
+          />
         </div>
       </div>
 
@@ -117,161 +132,94 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <section className="py-8 md:py-12">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-            {/* Left: Gallery */}
-            <ProductGallery images={product.images} productName={product.name} />
-
-            {/* Right: Info */}
-            <ProductInfo product={product} />
+            <ProductGallery images={product.images} productName={heading} />
+            <ProductInfo product={{ ...product, name: heading }} />
           </div>
         </div>
       </section>
 
-      <Separator className="mx-auto max-w-7xl" />
-
-      {/* Mobile: stacked sections — all content visible */}
-      <div className="divide-y divide-border md:hidden">
-        {/* Description */}
-        <section className="py-6">
-          <div className="mx-auto max-w-7xl px-4">
-            <h2 className="mb-3 text-base font-semibold">Описание</h2>
-            {hasDescription ? (
-              <div className="prose prose-sm max-w-none dark:prose-invert">
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: product.description!.replace(/\n/g, "<br/>"),
-                  }}
-                />
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {product.shortDescription || "Описание скоро будет добавлено."}
-              </p>
-            )}
+      {/* In-page navigation (desktop) */}
+      {sections.length > 1 && (
+        <nav
+          aria-label="Разделы товара"
+          className="sticky top-16 z-30 hidden border-y border-border bg-background/95 backdrop-blur md:block"
+        >
+          <div className="mx-auto flex max-w-7xl gap-1 px-4 md:px-6">
+            {sections.map((s) => (
+              <a
+                key={s.id}
+                href={`#${s.id}`}
+                className="px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {s.label}
+              </a>
+            ))}
           </div>
+        </nav>
+      )}
+
+      {/* Content sections — rendered once for all breakpoints */}
+      <div className="mx-auto max-w-7xl divide-y divide-border px-4 md:px-6">
+        <section id="description" className="scroll-mt-32 py-6 md:py-10">
+          <h2 className="mb-3 text-base font-semibold md:mb-4 md:text-xl">Описание</h2>
+          {paragraphs.length > 0 ? (
+            <div className="max-w-3xl space-y-3 text-sm leading-relaxed text-foreground/90 md:text-base">
+              {paragraphs.map((p, i) => (
+                <p key={i} className="whitespace-pre-line">
+                  {p}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {product.shortDescription ||
+                "Подробное описание уточняйте у менеджера в WhatsApp — пришлём характеристики и фото установки."}
+            </p>
+          )}
         </section>
 
-        {/* Specs */}
         {hasAttributes && (
-          <section className="py-6">
-            <div className="mx-auto max-w-7xl px-4">
-              <h2 className="mb-3 text-base font-semibold">Характеристики</h2>
+          <section id="specs" className="scroll-mt-32 py-6 md:py-10">
+            <h2 className="mb-3 text-base font-semibold md:mb-4 md:text-xl">Характеристики</h2>
+            <div className="max-w-3xl">
               <ProductAttributes attributes={product.attributes} />
             </div>
           </section>
         )}
 
-        {/* Compatibility */}
         {hasCompatibilities && (
-          <section className="py-6">
-            <div className="mx-auto max-w-7xl px-4">
-              <h2 className="mb-3 text-base font-semibold">Совместимость</h2>
-              <CompatibilityTable compatibilities={product.compatibilities} />
-            </div>
+          <section id="compatibility" className="scroll-mt-32 py-6 md:py-10">
+            <h2 className="mb-3 text-base font-semibold md:mb-4 md:text-xl">Совместимость</h2>
+            <CompatibilityTable compatibilities={product.compatibilities} />
           </section>
         )}
 
-        {/* Shipping */}
         {hasShippingInfo && (
-          <section className="py-6">
-            <div className="mx-auto max-w-7xl px-4">
-              <h2 className="mb-3 text-base font-semibold">Доставка и гарантия</h2>
-              <div className="flex flex-col gap-4 text-sm leading-relaxed">
-                {product.shippingNotes && (
-                  <div>
-                    <h3 className="mb-1 font-medium">Доставка</h3>
-                    <p className="text-muted-foreground">{product.shippingNotes}</p>
-                  </div>
-                )}
-                {product.installationNotes && (
-                  <div>
-                    <h3 className="mb-1 font-medium">Установка</h3>
-                    <p className="text-muted-foreground">{product.installationNotes}</p>
-                  </div>
-                )}
-                {product.warrantyNotes && (
-                  <div>
-                    <h3 className="mb-1 font-medium">Гарантия</h3>
-                    <p className="text-muted-foreground">{product.warrantyNotes}</p>
-                  </div>
-                )}
-              </div>
+          <section id="shipping" className="scroll-mt-32 py-6 md:py-10">
+            <h2 className="mb-3 text-base font-semibold md:mb-4 md:text-xl">Доставка и гарантия</h2>
+            <div className="grid max-w-4xl gap-4 text-sm leading-relaxed md:grid-cols-3 md:gap-6">
+              {product.shippingNotes && (
+                <div>
+                  <h3 className="mb-1 font-medium">Доставка</h3>
+                  <p className="text-muted-foreground">{product.shippingNotes}</p>
+                </div>
+              )}
+              {product.installationNotes && (
+                <div>
+                  <h3 className="mb-1 font-medium">Установка</h3>
+                  <p className="text-muted-foreground">{product.installationNotes}</p>
+                </div>
+              )}
+              {product.warrantyNotes && (
+                <div>
+                  <h3 className="mb-1 font-medium">Гарантия</h3>
+                  <p className="text-muted-foreground">{product.warrantyNotes}</p>
+                </div>
+              )}
             </div>
           </section>
         )}
       </div>
-
-      {/* Desktop: tabs */}
-      <section className="hidden py-8 md:block md:py-12">
-        <div className="mx-auto max-w-7xl px-4 md:px-6">
-          <Tabs defaultValue="description">
-            <TabsList className="mb-6">
-              <TabsTrigger value="description">Описание</TabsTrigger>
-              {hasAttributes && (
-                <TabsTrigger value="specs">Характеристики</TabsTrigger>
-              )}
-              {hasCompatibilities && (
-                <TabsTrigger value="compatibility">Совместимость</TabsTrigger>
-              )}
-              {hasShippingInfo && (
-                <TabsTrigger value="shipping">Доставка и гарантия</TabsTrigger>
-              )}
-            </TabsList>
-
-            <TabsContent value="description">
-              {hasDescription ? (
-                <div className="prose prose-sm max-w-none dark:prose-invert">
-                  <div
-                    dangerouslySetInnerHTML={{
-                      __html: product.description!.replace(/\n/g, "<br/>"),
-                    }}
-                  />
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {product.shortDescription || "Описание скоро будет добавлено."}
-                </p>
-              )}
-            </TabsContent>
-
-            {hasAttributes && (
-              <TabsContent value="specs">
-                <ProductAttributes attributes={product.attributes} />
-              </TabsContent>
-            )}
-
-            {hasCompatibilities && (
-              <TabsContent value="compatibility">
-                <CompatibilityTable compatibilities={product.compatibilities} />
-              </TabsContent>
-            )}
-
-            {hasShippingInfo && (
-              <TabsContent value="shipping">
-                <div className="flex flex-col gap-6 text-sm leading-relaxed">
-                  {product.shippingNotes && (
-                    <div>
-                      <h3 className="mb-2 font-semibold">Доставка</h3>
-                      <p className="text-muted-foreground">{product.shippingNotes}</p>
-                    </div>
-                  )}
-                  {product.installationNotes && (
-                    <div>
-                      <h3 className="mb-2 font-semibold">Установка</h3>
-                      <p className="text-muted-foreground">{product.installationNotes}</p>
-                    </div>
-                  )}
-                  {product.warrantyNotes && (
-                    <div>
-                      <h3 className="mb-2 font-semibold">Гарантия</h3>
-                      <p className="text-muted-foreground">{product.warrantyNotes}</p>
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
-            )}
-          </Tabs>
-        </div>
-      </section>
 
       {/* Related products */}
       <div className="pb-20 md:pb-0">
@@ -285,7 +233,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
       {/* Sticky mobile CTA */}
       <StickyProductCta
-        productName={product.name}
+        productName={heading}
         price={product.price?.toString() ?? null}
         priceType={product.priceType}
         currency={product.currency}

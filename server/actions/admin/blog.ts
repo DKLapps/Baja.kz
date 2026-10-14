@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { revalidatePublicSite } from "./revalidate-public";
 import { redirect } from "next/navigation";
 
 type BlogFormData = {
@@ -35,6 +36,8 @@ export async function createBlogPost(data: BlogFormData) {
     });
 
     revalidatePath("/admin/blog");
+
+    revalidatePublicSite();
     redirect(`/admin/blog/${post.id}/edit`);
   } catch (error) {
     if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
@@ -61,6 +64,8 @@ export async function updateBlogPost(id: string, data: BlogFormData) {
     });
 
     revalidatePath("/admin/blog");
+
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при обновлении статьи." };
@@ -71,6 +76,7 @@ export async function deleteBlogPost(id: string) {
   try {
     await prisma.blogPost.delete({ where: { id } });
     revalidatePath("/admin/blog");
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при удалении статьи." };

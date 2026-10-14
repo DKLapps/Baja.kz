@@ -31,13 +31,17 @@ export function ModelHero({
     ? `/${modelSlug}/${firstCategorySlug}`
     : "#categories";
 
-  // Every model has a render at /images/models/{slug}.png
-  const imageSrc = `/images/models/${modelSlug}.png`;
+  // Every model has a render at /images/models/{slug}.webp
+  const imageSrc = `/images/models/${modelSlug}.webp`;
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-[#1D1D1D] via-[#252525] to-[#1D1D1D] py-16 text-white md:py-24 lg:py-28">
-      {/* Background pattern */}
-      <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-5" />
+      {/* Background grid — pure CSS (the old /grid.svg did not exist and
+          every model page fired a 404 request for it) */}
+      <div
+        aria-hidden
+        className="absolute inset-0 opacity-[0.05] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:44px_44px]"
+      />
 
       {/* Vehicle image — right side, faded into the background */}
       <div className="pointer-events-none absolute inset-y-0 right-0 w-[60%] select-none max-md:opacity-25 md:w-[52%] lg:w-[56%]">
@@ -47,8 +51,9 @@ export function ModelHero({
           alt={displayName}
           fill
           className="object-contain object-right-bottom"
-          sizes="(max-width: 768px) 60vw, 52vw"
-          priority
+          sizes="(max-width: 768px) 60vw, 720px"
+          preload
+          fetchPriority="high"
         />
       </div>
 

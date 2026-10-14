@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SITE_NAME } from "@/lib/constants";
-import { getProducts, getAvailableFilters } from "@/server/queries/products";
+import { getCachedCatalog } from "@/server/queries/products";
+import { absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/metadata";
 import { getCachedModels } from "@/server/queries/models";
 import { getCachedCategories } from "@/server/queries/categories";
 import { getCachedProductBrands } from "@/server/queries/brands";
 import { FilterSidebar } from "@/components/catalog/filter-sidebar";
 import { ProductGridInfinite } from "@/components/catalog/product-grid-infinite";
 import { ActiveFilterChips, type ActiveFilter } from "@/components/catalog/active-filter-chips";
-
-export const revalidate = 60;
+import { LandingContent } from "@/components/blocks/landing-content";
+import { getCategoryContent } from "@/lib/category-content";
 
 type CatalogPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -29,36 +29,102 @@ function parseSlugs(param: string): string[] {
   return param.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
+type ParsedParams = ReturnType<typeof parseParams>;
+
+function parseParams(params: Record<string, string | string[] | undefined>) {
+  return {
+    modelSlugs: parseSlugs(getParam(params, "model")),
+    categorySlugs: parseSlugs(getParam(params, "category")),
+    brandSlugs: parseSlugs(getParam(params, "brand")),
+    subcategorySlugs: parseSlugs(getParam(params, "subcategory")),
+    search: getParam(params, "search").trim(),
+    page: Math.max(1, Math.floor(Number(getParam(params, "page"))) || 1),
+  };
+}
+
+/**
+ * Indexing policy for faceted URLs. Only the bare catalog and single-category
+ * listings are indexable; model/brand filters canonicalize to their landing
+ * pages; everything else (search, multi-select) is noindex,follow.
+ */
+function catalogSeo(p: ParsedParams): { canonical: string; index: boolean } {
+  const { modelSlugs: m, categorySlugs: c, brandSlugs: b, subcategorySlugs: sc, search, page } = p;
+  const pageSuffix = (sep: string) => (page > 1 ? `${sep}page=${page}` : "");
+  if (search) return { canonical: "/catalog", index: false };
+
+  const none = !m.length && !c.length && !b.length && !sc.length;
+  if (none) return { canonical: `/catalog${pageSuffix("?")}`, index: true };
+
+  if (c.length === 1 && !m.length && !b.length && sc.length <= 1) {
+    const sub = sc.length ? `&subcategory=${sc[0]}` : "";
+    return { canonical: `/catalog?category=${c[0]}${sub}${pageSuffix("&")}`, index: true };
+  }
+  if (m.length === 1 && !b.length && !sc.length && c.length <= 1) {
+    return { canonical: c.length ? `/${m[0]}/${c[0]}` : `/${m[0]}`, index: false };
+  }
+  if (b.length === 1 && !m.length && !c.length && !sc.length) {
+    return { canonical: `/brand/${b[0]}`, index: false };
+  }
+  return { canonical: "/catalog", index: false };
+}
+
+const CATEGORY_TITLES: Record<string, string> = {
+  suspension: "Подвеска для пикапов и внедорожников",
+  lighting: "Автосвет и LED-оптика для внедорожников",
+  accessories: "Аксессуары для пикапов и SUV",
+  recovery: "Снаряжение для эвакуации и самовытаскивания",
+  expedition: "Экспедиционное снаряжение и канистры",
+};
+
 export async function generateMetadata({
   searchParams,
 }: CatalogPageProps): Promise<Metadata> {
-  const params = await searchParams;
-  const parts: string[] = [];
+  const p = parseParams(await searchParams);
+  const seo = catalogSeo(p);
+  const [models, categories, productBrands] = await Promise.all([
+    getCachedModels().catch(() => []),
+    getCachedCategories().catch(() => []),
+    getCachedProductBrands().catch(() => []),
+  ]);
 
-  const model = getParam(params, "model");
-  const category = getParam(params, "category");
-  const search = getParam(params, "search");
+  const cat = p.categorySlugs.length === 1 ? categories.find((c) => c.slug === p.categorySlugs[0]) : undefined;
+  const sub = cat && p.subcategorySlugs.length === 1
+    ? cat.subcategories.find((s) => s.slug === p.subcategorySlugs[0])
+    : undefined;
+  const model = p.modelSlugs.length === 1 ? models.find((m) => m.slug === p.modelSlugs[0]) : undefined;
+  const brand = p.brandSlugs.length === 1 ? productBrands.find((b) => b.slug === p.brandSlugs[0]) : undefined;
 
-  if (model) parts.push(model);
-  if (category) parts.push(category);
-  if (search) parts.push(`"${search}"`);
-
-  const suffix = parts.length > 0 ? ` — ${parts.join(", ")}` : "";
+  let title = "Каталог автозапчастей и тюнинга из США для пикапов и SUV";
+  let description =
+    "Каталог запчастей из США для пикапов и внедорожников: подвеска FOX, King Shocks, ICON, LED-свет Baja Designs и Rigid, снаряжение MAXTRAX и RotopaX. Доставка по Казахстану.";
+  if (p.search) {
+    title = `Поиск «${p.search}» — каталог запчастей`;
+  } else if (sub && cat) {
+    title = `${sub.name} — ${cat.name.toLowerCase()} для пикапов и SUV`;
+    description = `${sub.name} из США для пикапов и внедорожников. Подбор по модели, доставка по Казахстану, консультация в WhatsApp.`;
+  } else if (cat && !model && !brand) {
+    title = `${CATEGORY_TITLES[cat.slug] ?? cat.name} — купить в Казахстане`;
+    description = cat.description
+      ? `${cat.description}. Оригинальные бренды из США, доставка по Казахстану.`
+      : description;
+  } else if (model || brand || cat) {
+    const parts = [cat?.name ?? "Запчасти", model ? `для ${model.displayName}` : null, brand?.name].filter(Boolean);
+    title = parts.join(" ");
+  }
+  if (p.page > 1) title = `${title} — страница ${p.page}`;
 
   return {
-    title: `Каталог автодеталей${suffix} | ${SITE_NAME}`,
-    description: `Каталог автозапчастей из США для пикапов и SUV${suffix}. Подвеска, автосвет, аксессуары.`,
+    title,
+    description,
+    alternates: { canonical: absoluteUrl(seo.canonical) },
+    robots: seo.index ? undefined : { index: false, follow: true },
+    openGraph: { title, description, url: absoluteUrl(seo.canonical), type: "website", locale: "ru_KZ", images: [DEFAULT_OG_IMAGE] },
   };
 }
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
-  const params = await searchParams;
-
-  const modelSlugs = parseSlugs(getParam(params, "model"));
-  const categorySlugs = parseSlugs(getParam(params, "category"));
-  const brandSlugs = parseSlugs(getParam(params, "brand"));
-  const subcategorySlugs = parseSlugs(getParam(params, "subcategory"));
-  const search = getParam(params, "search");
+  const parsed = parseParams(await searchParams);
+  const { modelSlugs, categorySlugs, brandSlugs, subcategorySlugs, search, page } = parsed;
 
   const filters = {
     modelSlugs: modelSlugs.length ? modelSlugs : undefined,
@@ -70,17 +136,16 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
   // Cached reference data + first page of products + available filter counts.
   // Infinite scroll loads further pages client-side via /api/products.
-  const [models, categories, productBrands, result, availableFilters] = await Promise.all([
+  const [models, categories, productBrands, result] = await Promise.all([
     getCachedModels(),
     getCachedCategories(),
     getCachedProductBrands(),
-    getProducts({ ...filters, page: 1 }).catch(() => ({
-      products: [], total: 0, page: 1, pageSize: 12, totalPages: 0,
-    })),
-    getAvailableFilters(filters).catch(() => ({
-      categories: [], subcategories: [], models: [], brands: [],
+    getCachedCatalog({ ...filters, page }).catch(() => ({
+      products: [], total: 0, page, pageSize: 12, totalPages: 0,
+      availableFilters: { categories: [], subcategories: [], models: [], brands: [] },
     })),
   ]);
+  const { availableFilters } = result;
 
   // Subcategories belonging to the selected categories (for the filter sidebar)
   const subcategoryOptions = categorySlugs.length
@@ -97,24 +162,27 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     ? categories.filter((c) => categorySlugs.includes(c.slug))
     : [];
 
-  let heading = "Каталог автодеталей";
+  let heading = "Каталог автозапчастей";
   if (activeModels.length === 1 && activeCategories.length === 1) {
     heading = `${activeCategories[0].name} для ${activeModels[0].displayName}`;
   } else if (activeModels.length === 1) {
     heading = `Запчасти для ${activeModels[0].displayName}`;
   } else if (activeCategories.length === 1) {
-    heading = activeCategories[0].name;
+    heading = CATEGORY_TITLES[activeCategories[0].slug] ?? activeCategories[0].name;
   } else if (activeModels.length > 1) {
     heading = `Запчасти для ${activeModels.length} моделей`;
   } else if (activeCategories.length > 1) {
     heading = `${activeCategories.map((c) => c.name).join(", ")}`;
   }
 
-  // Decimal price isn't safe to pass to a Client Component — convert to number
-  const initialProducts = result.products.map((p) => ({
-    ...p,
-    price: p.price != null ? Number(p.price) : null,
-  }));
+  // Category landing copy only on the indexable listing (one category, page 1)
+  const categoryCopy =
+    activeCategories.length === 1 && !modelSlugs.length && !brandSlugs.length && !search && page === 1
+      ? getCategoryContent(activeCategories[0].slug)
+      : null;
+
+  // getCachedCatalog already converts Decimal price to a number
+  const initialProducts = result.products;
 
   // Active filters as removable chips
   const allSubcategories = categories.flatMap((c) => c.subcategories);
@@ -180,12 +248,23 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <ActiveFilterChips filters={activeFilters} />
             <ProductGridInfinite
               initialProducts={initialProducts}
+              initialPage={page}
               total={result.total}
               totalPages={result.totalPages}
             />
           </div>
         </div>
       </div>
+
+      {categoryCopy && (
+        <div className="mt-12">
+          <LandingContent
+            title={`${activeCategories[0].name}: как выбрать`}
+            paragraphs={categoryCopy.intro}
+            faq={categoryCopy.faq}
+          />
+        </div>
+      )}
     </section>
   );
 }

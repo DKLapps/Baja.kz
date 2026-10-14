@@ -11,7 +11,7 @@ export const metadata = createMetadata({
 export default function PrivacyPolicyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 md:py-16">
-      <Breadcrumbs items={[{ label: "Политика конфиденциальности" }]} />
+      <Breadcrumbs items={[{ label: "Политика конфиденциальности" }]} currentPath="/privacy-policy" />
 
       <h1 className="mb-8 text-3xl font-bold tracking-tight md:text-4xl">
         Политика конфиденциальности

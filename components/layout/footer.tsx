@@ -18,6 +18,8 @@ const modelLinks = [
 const categoryLinks = [
   { label: "Подвеска", href: "/catalog?category=suspension" },
   { label: "Автосвет", href: "/catalog?category=lighting" },
+  { label: "Эвакуация", href: "/catalog?category=recovery" },
+  { label: "Экспедиция", href: "/catalog?category=expedition" },
   { label: "Аксессуары", href: "/catalog?category=accessories" },
 ] as const;
 
@@ -27,6 +29,7 @@ const infoLinks = [
   { label: "Оплата", href: "/payment" },
   { label: "Гарантия", href: "/warranty" },
   { label: "FAQ", href: "/faq" },
+  { label: "Блог", href: "/blog" },
   { label: "Контакты", href: "/contacts" },
 ] as const;
 
@@ -110,7 +113,7 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-8 border-t border-header-muted/20 pt-6 sm:mt-12">
           <div className="flex flex-col items-center justify-between gap-4 text-xs text-header-muted sm:flex-row">
-            <p>&copy; 2026 Baja. Все права защищены.</p>
+            <p>&copy; {new Date().getFullYear()} Baja. Все права защищены.</p>
             <div className="flex gap-4">
               <Link
                 href="/privacy-policy"

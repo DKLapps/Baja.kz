@@ -1,17 +1,34 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SITE_NAME } from "@/lib/constants";
+import { absoluteUrl } from "@/lib/metadata";
+import { formatYearRange } from "@/lib/product-text";
 import { getModels, getModelBySlug, getModelCategories } from "@/server/queries/models";
 import { getCategoryForModel } from "@/server/queries/categories";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { ProductGrid } from "@/components/catalog/product-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
+export const revalidate = 3600;
+
 type ModelCategoryPageProps = {
   params: Promise<{ modelSlug: string; categorySlug: string }>;
 };
+
+async function loadPage(modelSlug: string, categorySlug: string) {
+  try {
+    const [model, result] = await Promise.all([
+      getModelBySlug(modelSlug),
+      getCategoryForModel(modelSlug, categorySlug),
+    ]);
+    // A combination without products is not a page (avoid thin/soft-404s)
+    if (!model || !result || result.products.length === 0) return null;
+    return { model, ...result };
+  } catch {
+    return null; // DB unavailable
+  }
+}
 
 export async function generateStaticParams() {
   try {
@@ -35,22 +52,28 @@ export async function generateMetadata({
   params,
 }: ModelCategoryPageProps): Promise<Metadata> {
   const { modelSlug, categorySlug } = await params;
-  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
-  let result: Awaited<ReturnType<typeof getCategoryForModel>> = null;
-  try {
-    [model, result] = await Promise.all([
-      getModelBySlug(modelSlug),
-      getCategoryForModel(modelSlug, categorySlug),
-    ]);
-  } catch {
-    // DB unavailable
-  }
+  const data = await loadPage(modelSlug, categorySlug);
+  if (!data) notFound();
+  const { model, category, products } = data;
 
-  if (!model || !result) return { title: "Страница не найдена" };
+  const years = formatYearRange(model.yearFrom, model.yearTo);
+  const title = `${category.name} для ${model.displayName}${years ? ` ${years}` : ""} — купить в Казахстане`;
+  const brands = [...new Set(products.map((p) => p.productBrand?.name).filter(Boolean))].slice(0, 4);
+  const description = `${category.name} для ${model.displayName}: ${products.length} ${products.length === 1 ? "товар" : products.length < 5 ? "товара" : "товаров"}${brands.length ? ` от ${brands.join(", ")}` : ""}. Доставка из США по Казахстану, подбор по VIN в WhatsApp.`;
+  const url = absoluteUrl(`/${model.slug}/${category.slug}`);
 
   return {
-    title: `${result.category.name} для ${model.displayName} — купить в ${SITE_NAME}`,
-    description: `${result.category.name} для ${model.displayName}. Оригинальные и неоригинальные запчасти из США с доставкой.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website",
+      locale: "ru_KZ",
+      images: [{ url: absoluteUrl(`/images/models/${model.slug}.webp`) }],
+    },
   };
 }
 
@@ -59,29 +82,10 @@ export default async function ModelCategoryPage({
 }: ModelCategoryPageProps) {
   const { modelSlug, categorySlug } = await params;
 
-  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
-  let result: Awaited<ReturnType<typeof getCategoryForModel>> = null;
-  try {
-    [model, result] = await Promise.all([
-      getModelBySlug(modelSlug),
-      getCategoryForModel(modelSlug, categorySlug),
-    ]);
-  } catch {
-    // DB unavailable
-  }
-
-  if (!model || !result) notFound();
-
-  const { category, products: rawProducts } = result;
-
-  // Map products to include model info in compatibilities for ProductCard
-  const products = rawProducts.map((p: typeof rawProducts[number]) => ({
-    ...p,
-    compatibilities: p.compatibilities.map((c: typeof p.compatibilities[number]) => ({
-      ...c,
-      model: { displayName: model.displayName },
-    })),
-  }));
+  const data = await loadPage(modelSlug, categorySlug);
+  if (!data) notFound();
+  const { model, category, products } = data;
+  const rawProducts = products;
 
   // Get subcategories that have products
   type SubcategoryType = NonNullable<typeof rawProducts[number]["subcategory"]>;
@@ -96,14 +100,14 @@ export default async function ModelCategoryPage({
   return (
     <section className="py-8 md:py-12">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        {/* Breadcrumb-like back link — hidden on mobile, header back button handles navigation */}
-        <nav className="mb-4 hidden text-sm text-muted-foreground md:block">
-          <Link href={`/${model.slug}`} className="hover:text-foreground">
-            {model.displayName}
-          </Link>
-          <span className="mx-2">/</span>
-          <span>{category.name}</span>
-        </nav>
+        {/* Breadcrumbs — hidden on mobile, header back button handles navigation */}
+        <Breadcrumbs
+          currentPath={`/${model.slug}/${category.slug}`}
+          items={[
+            { label: model.displayName, href: `/${model.slug}` },
+            { label: category.name },
+          ]}
+        />
 
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
           {category.name} для {model.displayName}

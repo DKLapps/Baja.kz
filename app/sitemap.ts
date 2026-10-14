@@ -1,76 +1,159 @@
 import { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
+import { visiblePostsWhere } from "@/server/queries/blog";
+import { getModelContent } from "@/lib/model-content";
+import { absoluteUrl } from "@/lib/metadata";
+import { productImageSrc } from "@/lib/images";
 
+export const revalidate = 3600;
+
+type Entry = MetadataRoute.Sitemap[number];
+
+const STATIC_PAGES: { path: string; changeFrequency: Entry["changeFrequency"]; priority: number }[] = [
+  { path: "/", changeFrequency: "daily", priority: 1 },
+  { path: "/catalog", changeFrequency: "daily", priority: 0.9 },
+  { path: "/delivery", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/payment", changeFrequency: "monthly", priority: 0.4 },
+  { path: "/warranty", changeFrequency: "monthly", priority: 0.4 },
+  { path: "/faq", changeFrequency: "monthly", priority: 0.4 },
+  { path: "/about", changeFrequency: "monthly", priority: 0.4 },
+  { path: "/contacts", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.1 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.1 },
+];
+
+/**
+ * Only URLs that resolve to an indexable 200 page belong here. Routes:
+ * /{model}, /{model}/{category}, /product/{slug}, /brand/{slug}, /blog/{slug},
+ * and single-category catalog listings (/catalog?category=…).
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticPages: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
-    { url: `${SITE_URL}/catalog`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/about`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/delivery`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/contacts`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-  ];
+  const now = new Date();
+  const staticEntries: MetadataRoute.Sitemap = STATIC_PAGES.map((p) => ({
+    url: absoluteUrl(p.path),
+    lastModified: now,
+    changeFrequency: p.changeFrequency,
+    priority: p.priority,
+  }));
 
   try {
-    const [models, categories, products, blogPosts] = await Promise.all([
-      prisma.model.findMany({
-        where: { isPublished: true },
-        select: { slug: true },
-      }),
-      prisma.category.findMany({
-        where: { isPublished: true },
-        select: { slug: true },
-      }),
-      prisma.product.findMany({
-        where: { isPublished: true },
-        select: { slug: true, updatedAt: true },
-      }),
-      prisma.blogPost.findMany({
-        where: { isPublished: true },
-        select: { slug: true, updatedAt: true },
-      }),
-    ]);
+    const [products, categories, productBrands, modelCategoryPairs, blogPosts, models] =
+      await Promise.all([
+        prisma.product.findMany({
+          where: { isPublished: true },
+          select: {
+            slug: true,
+            updatedAt: true,
+            images: { orderBy: { sortOrder: "asc" }, take: 3, select: { url: true } },
+          },
+          orderBy: { updatedAt: "desc" },
+        }),
+        prisma.category.findMany({
+          where: { isPublished: true, products: { some: { isPublished: true } } },
+          select: { slug: true },
+        }),
+        prisma.productBrand.findMany({
+          where: { isPublished: true, products: { some: { isPublished: true } } },
+          select: { slug: true },
+        }),
+        // Distinct (model, category) pairs that actually have published products
+        prisma.productCompatibility.findMany({
+          where: {
+            model: { isPublished: true },
+            product: { isPublished: true, category: { isPublished: true } },
+          },
+          select: {
+            model: { select: { slug: true } },
+            product: { select: { updatedAt: true, category: { select: { slug: true } } } },
+          },
+        }),
+        prisma.blogPost.findMany({
+          where: visiblePostsWhere(),
+          select: { slug: true, updatedAt: true },
+        }),
+        prisma.model.findMany({ where: { isPublished: true }, select: { slug: true } }),
+      ]);
 
-    const modelPages: MetadataRoute.Sitemap = models.map((model: typeof models[number]) => ({
-      url: `${SITE_URL}/models/${model.slug}`,
-      lastModified: new Date(),
+    const latestProductUpdate = products[0]?.updatedAt ?? now;
+
+    const modelLastMod = new Map<string, Date>();
+    const comboLastMod = new Map<string, Date>();
+    for (const row of modelCategoryPairs) {
+      const m = row.model.slug;
+      const key = `${m}/${row.product.category.slug}`;
+      const ts = row.product.updatedAt;
+      if (!modelLastMod.has(m) || modelLastMod.get(m)! < ts) modelLastMod.set(m, ts);
+      if (!comboLastMod.has(key) || comboLastMod.get(key)! < ts) comboLastMod.set(key, ts);
+    }
+
+    // Models without products are indexable landings when they have copy
+    for (const m of models) {
+      if (!modelLastMod.has(m.slug) && getModelContent(m.slug)) modelLastMod.set(m.slug, latestProductUpdate);
+    }
+
+    const modelEntries: MetadataRoute.Sitemap = [...modelLastMod].map(([slug, lastModified]) => ({
+      url: absoluteUrl(`/${slug}`),
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.8,
     }));
 
-    // Model + category combo pages
-    const modelCategoryPages: MetadataRoute.Sitemap = models.flatMap((model: typeof models[number]) =>
-      categories.map((category: typeof categories[number]) => ({
-        url: `${SITE_URL}/models/${model.slug}/${category.slug}`,
-        lastModified: new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.7,
-      }))
-    );
+    const comboEntries: MetadataRoute.Sitemap = [...comboLastMod].map(([path, lastModified]) => ({
+      url: absoluteUrl(`/${path}`),
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    }));
 
-    const productPages: MetadataRoute.Sitemap = products.map((product: typeof products[number]) => ({
-      url: `${SITE_URL}/catalog/${product.slug}`,
-      lastModified: product.updatedAt,
+    const categoryEntries: MetadataRoute.Sitemap = categories.map((c) => ({
+      url: absoluteUrl(`/catalog?category=${c.slug}`),
+      lastModified: latestProductUpdate,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    }));
+
+    const brandEntries: MetadataRoute.Sitemap = productBrands.map((b) => ({
+      url: absoluteUrl(`/brand/${b.slug}`),
+      lastModified: latestProductUpdate,
       changeFrequency: "weekly",
       priority: 0.6,
     }));
 
-    const blogPages: MetadataRoute.Sitemap = blogPosts.map((post: typeof blogPosts[number]) => ({
-      url: `${SITE_URL}/blog/${post.slug}`,
+    const productEntries: MetadataRoute.Sitemap = products.map((p) => ({
+      url: absoluteUrl(`/product/${p.slug}`),
+      lastModified: p.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.6,
+      ...(p.images.length > 0 && { images: p.images.map((i) => productImageSrc(i.url)) }),
+    }));
+
+    const blogEntries: MetadataRoute.Sitemap = blogPosts.map((post) => ({
+      url: absoluteUrl(`/blog/${post.slug}`),
       lastModified: post.updatedAt,
       changeFrequency: "monthly",
       priority: 0.5,
     }));
 
+    if (blogPosts.length > 0) {
+      staticEntries.push({
+        url: absoluteUrl("/blog"),
+        lastModified: blogPosts.reduce((d, p) => (p.updatedAt > d ? p.updatedAt : d), blogPosts[0].updatedAt),
+        changeFrequency: "weekly",
+        priority: 0.5,
+      });
+    }
+
     return [
-      ...staticPages,
-      ...modelPages,
-      ...modelCategoryPages,
-      ...productPages,
-      ...blogPages,
+      ...staticEntries,
+      ...categoryEntries,
+      ...modelEntries,
+      ...comboEntries,
+      ...brandEntries,
+      ...productEntries,
+      ...blogEntries,
     ];
   } catch {
     // If DB is unavailable, return only static pages
-    return staticPages;
+    return staticEntries;
   }
 }

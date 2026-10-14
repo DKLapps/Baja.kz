@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/constants";
+import { absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/metadata";
 import { getProductBrandBySlug, getProductBrands } from "@/server/queries/brands";
-import { getBrandVideo, getBrandLogo } from "@/lib/brand-content";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { YouTubeFacade } from "@/components/blocks/youtube-facade";
+import { getBrandVideo, getBrandLogo, getBrandCopy } from "@/lib/brand-content";
+import { LandingContent } from "@/components/blocks/landing-content";
 import { ProductCard } from "@/components/product/product-card";
 import { Button } from "@/components/ui/button";
 
@@ -29,12 +32,18 @@ export async function generateMetadata({ params }: BrandPageProps): Promise<Meta
   } catch {
     // DB unavailable
   }
-  if (!brand) return { title: "Бренд не найден" };
+  if (!brand) notFound();
+  const title = `${brand.name} в Казахстане — купить оригинал с доставкой из США`;
+  const description = brand.description
+    ? `${brand.description}. ${brand.products.length} товаров ${brand.name} в каталоге, подбор по модели и доставка по Казахстану.`
+    : `Каталог ${brand.name}: ${brand.products.length} товаров. Оригинальная продукция из США с доставкой по Казахстану, подбор под ваш автомобиль.`;
+  const url = absoluteUrl(`/brand/${brand.slug}`);
   return {
-    title: `${brand.name} — запчасти и аксессуары | ${SITE_NAME}`,
-    description:
-      brand.description ??
-      `Каталог товаров ${brand.name}: подвеска, свет, аксессуары из США с доставкой по Казахстану.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    robots: brand.products.length === 0 ? { index: false, follow: true } : undefined,
+    openGraph: { title, description, url, type: "website", locale: "ru_KZ", images: [DEFAULT_OG_IMAGE] },
   };
 }
 
@@ -54,6 +63,7 @@ export default async function BrandPage({ params }: BrandPageProps) {
 
   const logo = getBrandLogo(slug);
   const video = getBrandVideo(slug);
+  const copy = getBrandCopy(slug);
 
   // Group products by category, preserving insertion order
   const groups = new Map<string, { name: string; products: typeof brand.products }>();
@@ -69,6 +79,12 @@ export default async function BrandPage({ params }: BrandPageProps) {
     <>
       {/* Hero */}
       <section className="border-b border-border bg-muted/40 py-12 md:py-16">
+        <div className="mx-auto max-w-7xl px-4 md:px-6">
+          <Breadcrumbs
+            currentPath={`/brand/${brand.slug}`}
+            items={[{ label: "Бренды" }, { label: brand.name }]}
+          />
+        </div>
         <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 px-4 md:flex-row md:items-center md:gap-8 md:px-6">
           {logo ? (
             <div className="flex h-20 w-40 shrink-0 items-center justify-center rounded-xl bg-white px-5">
@@ -100,14 +116,7 @@ export default async function BrandPage({ params }: BrandPageProps) {
         <section className="py-10 md:py-14">
           <div className="mx-auto max-w-4xl px-4 md:px-6">
             <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-black">
-              <iframe
-                className="absolute inset-0 size-full"
-                src={`https://www.youtube-nocookie.com/embed/${video}`}
-                title={`${brand.name} — видео`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                loading="lazy"
-              />
+              <YouTubeFacade videoId={video} title={`${brand.name} — видео`} />
             </div>
           </div>
         </section>
@@ -146,6 +155,15 @@ export default async function BrandPage({ params }: BrandPageProps) {
             Товары этого бренда скоро появятся в каталоге.
           </div>
         </section>
+      )}
+
+      {copy && (
+        <LandingContent
+          title={`О бренде ${brand.name}`}
+          paragraphs={copy.about}
+          itemsTitle="Линейки в каталоге"
+          items={copy.lines.map((l) => ({ title: l.name, text: l.text }))}
+        />
       )}
     </>
   );

@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { revalidatePublicSite } from "./revalidate-public";
 
 type CategoryFormData = {
   name: string;
@@ -74,6 +75,8 @@ export async function updateCategory(id: string, data: CategoryFormData) {
     ]);
 
     revalidatePath("/admin/categories");
+
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при сохранении категории." };
@@ -103,6 +106,8 @@ export async function createCategory(data: CategoryFormData) {
     });
 
     revalidatePath("/admin/categories");
+
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при создании категории." };
@@ -113,6 +118,7 @@ export async function deleteCategory(id: string) {
   try {
     await prisma.category.delete({ where: { id } });
     revalidatePath("/admin/categories");
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при удалении. Возможно, есть связанные товары." };

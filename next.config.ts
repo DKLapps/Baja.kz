@@ -2,10 +2,30 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "**" },
-    ],
+    // Product photos are hot-linked from manufacturer sites (see CLAUDE.md).
+    // HTTPS only: plain-http sources are mixed content and were the same files
+    // as their https twins.
+    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    formats: ["image/avif", "image/webp"],
+    // Manufacturer images rarely change; keep optimized variants for 30 days
+    // instead of re-fetching them from slow US origins.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+    // Largest layout slot is ~700px CSS (gallery/model hero) → 1400px @2x.
+    // Dropping 2048/3840 stops generating multi-MB variants nobody needs.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1400],
+    imageSizes: [96, 128, 256, 384],
+  },
+  // Resolve <title>/<meta>/canonical before streaming for every client, not
+  // only for Next's built-in bot list (it lacks e.g. TelegramBot, which builds
+  // the link previews customers share). Pages are ISR-cached, so it is free.
+  htmlLimitedBots: /.*/,
+  async redirects() {
+    return [
+      // Old URL patterns that were published in sitemap.xml
+      { source: "/catalog/:slug", destination: "/product/:slug", permanent: true },
+      { source: "/models/:model", destination: "/:model", permanent: true },
+      { source: "/models/:model/:category", destination: "/:model/:category", permanent: true },
+    ];
   },
 };
 

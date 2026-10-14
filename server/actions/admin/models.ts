@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { revalidatePublicSite } from "./revalidate-public";
 
 type ModelFormData = {
   name: string;
@@ -86,6 +87,8 @@ export async function updateModel(id: string, data: ModelFormData) {
     ]);
 
     revalidatePath("/admin/models");
+
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при сохранении модели." };
@@ -122,6 +125,8 @@ export async function createModel(data: ModelFormData) {
     });
 
     revalidatePath("/admin/models");
+
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при создании модели." };
@@ -132,6 +137,7 @@ export async function deleteModel(id: string) {
   try {
     await prisma.model.delete({ where: { id } });
     revalidatePath("/admin/models");
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при удалении. Возможно, есть связанные записи." };

@@ -4,17 +4,17 @@ export function SeoTextBlock() {
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="mx-auto max-w-3xl space-y-4 text-sm leading-relaxed text-muted-foreground">
           <p>
-            Baja — интернет-магазин автодеталей и аксессуаров из США для
-            полноразмерных пикапов и внедорожников. Мы специализируемся на
-            подвеске, освещении и внешних аксессуарах для таких моделей как Ford
-            F-150, Ford Raptor, Toyota Tundra, Toyota Tacoma, Ram 1500, Chevrolet
-            Silverado и Cadillac Escalade.
+            Baja — интернет-магазин автодеталей и тюнинга из США для пикапов и
+            внедорожников в Казахстане. Мы специализируемся на подвеске,
+            освещении и снаряжении для бездорожья для Toyota Tacoma, 4Runner,
+            Land Cruiser и Tundra, Ford F-150, Raptor, Bronco и Ranger, Jeep
+            Wrangler и Gladiator, Ram 1500, Chevrolet Silverado и GMC Sierra.
           </p>
           <p>
-            Работаем напрямую с ведущими американскими производителями: FOX, King
-            Shocks, Baja Designs, Rigid Industries, Rough Country и Method Race
-            Wheels. Это позволяет нам предлагать оригинальную продукцию по
-            конкурентным ценам без переплат посредникам.
+            В каталоге — оригинальная продукция ведущих американских брендов:
+            подвеска FOX, King Shocks, ICON и Bilstein, LED-свет Baja Designs,
+            Rigid Industries, KC HiLiTES и Diode Dynamics, снаряжение для
+            бездорожья MAXTRAX, Factor 55 и канистры RotopaX.
           </p>
           <p>
             Осуществляем доставку по всему Казахстану и странам СНГ. Наши

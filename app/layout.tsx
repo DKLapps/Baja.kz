@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
-import { SITE_NAME, SITE_DESCRIPTION } from "@/lib/constants";
+import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/constants";
+import { DEFAULT_OG_IMAGE } from "@/lib/metadata";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
+import { LeadTracking } from "@/components/analytics/lead-tracking";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -17,6 +20,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     template: `%s | ${SITE_NAME}`,
     default: `${SITE_NAME} — Автодетали из США в Казахстане`,
@@ -26,6 +30,12 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: "ru_KZ",
     type: "website",
+    images: [DEFAULT_OG_IMAGE],
+  },
+  // Search Console / Yandex.Webmaster ownership tokens (optional env vars)
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION || undefined,
   },
 };
 
@@ -39,7 +49,10 @@ export default function RootLayout({
       <body className={`${montserrat.variable} antialiased`}>
         <GoogleAnalytics />
         <MetaPixel />
+        {(process.env.NEXT_PUBLIC_GA_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID) && <LeadTracking />}
         {children}
+        {/* Real-user Core Web Vitals; enable "Speed Insights" in the Vercel project */}
+        <SpeedInsights />
       </body>
     </html>
   );

@@ -7,7 +7,7 @@ Auto parts catalog for US pickups/SUVs targeting Kazakhstan market. Russian-lang
 ```bash
 npm run dev          # Next.js dev server with Turbopack (port 3000)
 npm run build        # prisma generate + next build
-npm run lint         # ESLint
+npm run lint         # ESLint (flat config, eslint-config-next 16)
 npx prisma db push   # Push schema to database
 npx prisma studio    # Database GUI (port 5555)
 ```
@@ -18,8 +18,18 @@ npx prisma studio    # Database GUI (port 5555)
 npx tsx scripts/import-products.ts --step=fetch      # Download CSV from Google Sheets
 npx tsx scripts/import-products.ts --step=normalize   # Normalize to unified format
 npx tsx scripts/import-products.ts --step=scrape      # Scrape images/descriptions from manufacturer sites
-npx tsx scripts/import-products.ts --step=import      # Write to database
+npx tsx scripts/import-products.ts --step=import      # Write to database (DELETES and recreates all products)
+npx tsx scripts/fix-product-images.ts                 # Dry run: audit photos → data/image-report.md
+npx tsx scripts/fix-product-images.ts --apply         # Replace with manufacturer gallery, drop junk/dupes/low-res
 ```
+
+Always run `fix-product-images.ts` after an import. It needs `data/normalized-products.json` (steps fetch + normalize) for source URLs. Galleries of sites that block scripts (Baja Designs, Bilstein) are pre-extracted in `scripts/data/image-sources.json` (slug → URLs) and used first. KC HiLiTES blocks even image downloads (Cloudflare 403), so its official photos (KC's dealer feed on `aw1.imgix.net`, via toysfortrucks.com pages) are stored in `public/images/products/kc/` and listed in the same file as site-relative paths — `probeImage` reads those from `public/`.
+
+```bash
+npx tsx scripts/sync-blog-posts.ts --apply    # Load content/blog/*.md into BlogPost (skips existing slugs; --update overwrites)
+```
+
+Blog posts with a future `publishedAt` stay hidden until that date (`visiblePostsWhere()` in `server/queries/blog.ts`).
 
 Set `DATABASE_URL` env var to target production (Supabase) instead of local DB.
 
@@ -28,7 +38,14 @@ Admin dev login: `admin@baja.kz` / `admin123` — **local dev only** (`NODE_ENV 
 ```bash
 npx tsx scripts/clean-descriptions.ts --dry   # Preview: strip Magento CSS from product descriptions
 npx tsx scripts/clean-descriptions.ts         # Apply. Pass DATABASE_URL= for prod.
+npx tsx scripts/fix-product-content.ts --apply # Fix old shippingNotes, clear auto "| AutoParts4x4" SEO titles
 ```
+
+```bash
+npx tsx scripts/apply-descriptions-ru.ts --apply # Reviewed RU descriptions (scripts/data/descriptions-ru.json); fields already in Russian are kept
+```
+
+**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact.
 
 ## Stack
 
@@ -55,13 +72,16 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 ## Key Patterns
 
 - **Product data source**: Google Sheets spreadsheet, imported via `scripts/import-products.ts`
-- **SEO**: Russian content, geo-targeted to Kazakhstan/Almaty. JSON-LD on product pages.
+- **SEO**: Russian content, geo-targeted to Kazakhstan/Almaty. Canonical host is `https://www.baja.kz` (`NEXT_PUBLIC_SITE_URL`). Every public page sets `alternates.canonical`. Titles go through the root template `%s | Baja` — never append the brand yourself (`cleanTitle()` in `lib/metadata.ts`). Product title/description/H1 come from `lib/product-text.ts` (adds vehicle to generic names like "2.5 Front Coilover"). JSON-LD: Product (only with a price), BreadcrumbList, Organization/WebSite on home — always via `<JsonLd>` (escapes `<`).
+- **Catalog indexing**: `/catalog` and single-category `?category=x` are indexable; `?model=x` → canonical `/{model}`, `?brand=x` → `/brand/x`; search and multi-select are `noindex,follow`. "Показать ещё" is a real `<a href="?page=N">` so every product is reachable by crawlers.
+- **Landing copy**: model/brand/category SEO texts + FAQ live in code — `lib/model-content.ts`, `lib/brand-content.ts` (`BRAND_COPY`), `lib/category-content.ts` — rendered by `components/blocks/landing-content.tsx` (with FAQPage JSON-LD). Write facts only: no prices, stock, installation or dealer claims. A model with copy is indexable even without products.
+- **Sitemap**: `app/sitemap.ts` must only list URLs that return 200 — routes are `/{model}`, `/{model}/{category}` (only pairs with products), `/product/{slug}`, `/brand/{slug}`. Old `/models/*` and `/catalog/{slug}` 308-redirect (next.config.ts).
 - **Catalog filtering**: Multi-select via comma-separated URL params (`?category=suspension,lighting&model=toyota-tacoma,ford-bronco`). Smart filters disable options with 0 results (`getAvailableFilters`).
 - **Full-text search**: Searches across name, SKU, description, brand, category, and attributes. Multi-word AND logic.
 - **Cached reference data**: Models, categories, brands use `unstable_cache` (1h TTL) in `server/queries/`.
 - **Pricing**: `priceType: "fixed" | "on_request"`. Currency is USD.
 - **Vehicle compatibility**: Product → ProductCompatibility → Brand/Model/Generation
-- **Images**: External URLs from manufacturer sites. `next.config.ts` allows all HTTPS/HTTP hosts.
+- **Images**: External URLs from manufacturer sites, rendered via `productImageSrc()` (forces https). `next.config.ts` allows all HTTPS hosts, AVIF/WebP, 30-day optimizer cache. Model renders are `/public/images/models/{slug}.webp` (+ `thumbs/`). Product cards use `productCardSelect` (`server/queries/products.ts`) — never `include:` full products into listings.
 - **Admin chrome split**: `app/(public)/layout.tsx` renders Header/Footer/WhatsAppButton. Root `app/layout.tsx` holds only html/body + analytics. `app/admin/layout.tsx` has its own sidebar + mobile burger — never wrap admin in public chrome.
 - **Admin design tokens**: Admin uses dark theme via `bg-background | bg-card | bg-muted/40 | bg-sidebar`, `text-foreground | text-muted-foreground | text-primary`, `bg-destructive/10 border-destructive/40 text-destructive` for errors, `border-input` + `accent-primary` for form controls. Never hardcode `bg-gray-*`, `text-gray-*`, `bg-yellow-*`, etc.
 - **Admin tables dual layout**: Each list page renders `md:hidden` cards + `hidden md:block` table. Client-side row `onClick` opens edit; checks `target.closest('button, a, input, select, label')` to ignore clicks on interactive children.
@@ -77,7 +97,10 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 
 - **Prisma adapter**: Uses `@prisma/adapter-pg` (PrismaPg), not default connector. Connection string in `prisma.config.ts`.
 - **Google Sheets CSV**: Spreadsheet has 10 sub-sections with different column headers. Parser detects sections by header patterns.
-- **Scraping failures**: KC HiLiTES (403), some FOX (404), Bilstein block scraping. ~134/368 products have no images.
+- **Scraping failures**: Baja Designs, KC HiLiTES, Bilstein answer 403 to scripts; some FOX/RotopaX sheet URLs are 404 (Shopify search fallback finds most). Rigid sheet URLs point to *series* pages — the extractor follows the link whose name matches (numbers like 10" are hard constraints).
+- **Product images**: `scripts/lib/product-images.ts` extracts only the product's own gallery (Shopify `/products/{handle}.js`, Magento/Amasty gallery JSON, JSON-LD, og:image) — never generic `<img>`/srcset, which used to pull in site banners, SiteLock badges, logos and sibling products.
+- **Soft 404s**: `notFound()` must be called in `generateMetadata` too, and there is no `loading.tsx` above product/model/brand routes — streaming starts the response with 200, so a later `notFound()` became "200 + noindex". `htmlLimitedBots: /.*/` keeps metadata blocking for all clients.
+- **Cache purge**: Admin Server Actions call `revalidatePublicSite()` (server/actions/admin/revalidate-public.ts) so edits appear on ISR pages immediately.
 - **Image domains**: `next.config.ts` uses `hostname: "**"` wildcard — allows all external images.
 - **Top-level await**: tsx scripts can't use top-level await due to CJS output format. Wrap in async main().
 - **Supabase pooler**: Production DB uses session pooler URL (`postgres.{ref}@aws-...pooler.supabase.com:5432`), not direct connection (`db.{ref}.supabase.co`) which is unreachable from some networks.
@@ -97,6 +120,10 @@ NEXT_PUBLIC_SITE_URL      # Site URL (http://localhost:3000 for dev)
 WHATSAPP_PHONE            # WhatsApp number for lead gen
 NEXT_PUBLIC_GA_ID         # Google Analytics (optional)
 NEXT_PUBLIC_META_PIXEL_ID # Meta Pixel (optional)
+NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION  # Search Console token (optional)
+NEXT_PUBLIC_YANDEX_VERIFICATION       # Yandex.Webmaster token (optional)
+FIRECRAWL_API_KEY         # fix-product-images.ts fallback for 403 sites (optional)
+# Vercel Speed Insights (<SpeedInsights/> in app/layout.tsx) needs no env var — enable it in the Vercel project
 ADMIN_EMAIL               # Admin login email (optional, defaults to admin@baja.kz)
 ADMIN_PASSWORD            # Admin login password — REQUIRED in production
 ADMIN_JWT_SECRET          # Admin session signing key, 32+ random chars (openssl rand -base64 32) — REQUIRED in production

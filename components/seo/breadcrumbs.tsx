@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SITE_URL } from "@/lib/constants";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,34 +10,29 @@ import {
 import { JsonLd, createBreadcrumbJsonLd } from "./json-ld";
 
 interface BreadcrumbsProps {
+  /** Trail after "Главная". The last item is the current page. */
   items: { label: string; href?: string }[];
+  /** Path of the current page — used for the last JSON-LD item. */
+  currentPath?: string;
+  className?: string;
 }
 
-export function Breadcrumbs({ items }: BreadcrumbsProps) {
+export function Breadcrumbs({ items, currentPath, className }: BreadcrumbsProps) {
   const allItems = [{ label: "Главная", href: "/" }, ...items];
 
-  const jsonLdItems = allItems
-    .filter((item: { label: string; href?: string }) => item.href)
-    .map((item: { label: string; href?: string }) => ({
-      name: item.label,
-      url: `${SITE_URL}${item.href}`,
-    }));
-
-  // Add the last item (current page) without a link
-  const lastItem = allItems[allItems.length - 1];
-  if (!lastItem.href) {
-    jsonLdItems.push({
-      name: lastItem.label,
-      url: `${SITE_URL}`,
-    });
-  }
+  // Every ListItem needs an URL; the current page uses its own path.
+  const jsonLdItems = allItems.flatMap((item, index) => {
+    const isLast = index === allItems.length - 1;
+    const path = item.href ?? (isLast ? currentPath : undefined);
+    return path ? [{ name: item.label, path }] : [];
+  });
 
   return (
     <>
       <JsonLd data={createBreadcrumbJsonLd(jsonLdItems)} />
-      <Breadcrumb className="mb-4 hidden md:block">
+      <Breadcrumb className={className ?? "mb-4 hidden md:block"}>
         <BreadcrumbList>
-          {allItems.map((item: { label: string; href?: string }, index: number) => {
+          {allItems.map((item, index) => {
             const isLast = index === allItems.length - 1;
             return (
               <BreadcrumbItem key={index}>

@@ -1,7 +1,3 @@
-"use client";
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, BadgeCheck, Truck, MessageCircle } from "lucide-react";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
@@ -12,16 +8,8 @@ const TRUST = [
   { icon: MessageCircle, label: "Бесплатный подбор" },
 ];
 
+// Server component: the search is a plain GET form, so the hero ships no JS.
 export function HeroSection() {
-  const [query, setQuery] = useState("");
-  const router = useRouter();
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = query.trim();
-    router.push(trimmed ? `/catalog?search=${encodeURIComponent(trimmed)}` : "/catalog");
-  }
-
   return (
     <section className="relative isolate overflow-hidden bg-background text-foreground">
       {/* Decorative layers */}
@@ -50,15 +38,16 @@ export function HeroSection() {
           </p>
 
           <form
-            onSubmit={handleSubmit}
+            action="/catalog"
+            method="get"
+            role="search"
             className="mx-auto mt-7 flex max-w-xl items-center gap-2 md:mt-9"
           >
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
               <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                type="search"
+                name="search"
                 placeholder="Амортизатор, фары, лебёдка..."
                 aria-label="Поиск по каталогу"
                 className="h-12 w-full rounded-xl border border-border bg-card pl-12 pr-4 text-base text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"

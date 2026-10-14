@@ -11,7 +11,7 @@ export const metadata = createMetadata({
 export default function PaymentPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 md:py-16">
-      <Breadcrumbs items={[{ label: "Оплата" }]} />
+      <Breadcrumbs items={[{ label: "Оплата" }]} currentPath="/payment" />
 
       <h1 className="mb-8 text-3xl font-bold tracking-tight md:text-4xl">
         Оплата

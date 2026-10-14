@@ -9,6 +9,8 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { getBlogPostBySlug, getBlogPosts } from "@/server/queries/blog";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 
+export const revalidate = 3600;
+
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
@@ -32,7 +34,7 @@ export async function generateMetadata({
   } catch {
     // DB unavailable
   }
-  if (!post) return {};
+  if (!post) notFound();
 
   return createMetadata({
     title: post.seoTitle || post.title,
@@ -64,6 +66,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 md:py-16">
       <Breadcrumbs
+        currentPath={`/blog/${post.slug}`}
         items={[
           { label: "Блог", href: "/blog" },
           { label: post.title },

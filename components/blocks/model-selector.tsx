@@ -16,24 +16,13 @@ interface ModelSelectorProps {
   models: Model[];
 }
 
-const MODEL_IMAGES: Record<string, string> = {
-  "toyota-4runner": "/images/models/toyota-4runner.png",
-  "ford-raptor": "/images/models/ford-raptor.png",
-  "ford-bronco": "/images/models/ford-bronco.png",
-  "ford-f150": "/images/models/ford-f150.png",
-  "ford-ranger": "/images/models/ford-ranger.png",
-  "toyota-tacoma": "/images/models/toyota-tacoma.png",
-  "toyota-tundra": "/images/models/toyota-tundra.png",
-  "toyota-fj-cruiser": "/images/models/toyota-fj-cruiser.png",
-  "toyota-land-cruiser": "/images/models/toyota-land-cruiser.png",
-  "dodge-ram": "/images/models/dodge-ram.png",
-  "chevrolet-silverado": "/images/models/chevrolet-silverado.png",
-  "cadillac-escalade": "/images/models/cadillac-escalade.png",
-  "jeep-wrangler-jk": "/images/models/jeep-wrangler-jk.png",
-  "jeep-wrangler-jl": "/images/models/jeep-wrangler-jl.png",
-  "jeep-gladiator": "/images/models/jeep-gladiator.png",
-  "gmc-sierra": "/images/models/gmc-sierra.png",
-};
+// Small thumbnails rendered for every model slug that has a file
+const MODEL_THUMBS = new Set([
+  "toyota-4runner", "ford-raptor", "ford-bronco", "ford-f150", "ford-ranger",
+  "toyota-tacoma", "toyota-tundra", "toyota-fj-cruiser", "toyota-land-cruiser",
+  "dodge-ram", "chevrolet-silverado", "cadillac-escalade", "jeep-wrangler-jk",
+  "jeep-wrangler-jl", "jeep-gladiator", "gmc-sierra",
+]);
 
 function yearLabel(model: Model) {
   if (!model.yearFrom) return null;
@@ -102,46 +91,52 @@ export function ModelSelector({ models }: ModelSelectorProps) {
           })}
         </div>
 
-        {/* Models of selected brand — compact cards */}
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {current.models.map((model) => {
-            const label = yearLabel(model);
-            const imageSrc = MODEL_IMAGES[model.slug];
-            return (
-              <Link
-                key={model.slug}
-                href={`/${model.slug}`}
-                className="group flex items-center gap-3 rounded-xl border border-border bg-card p-2.5 transition-all hover:border-accent hover:bg-muted"
-              >
-                <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted/60">
-                  {imageSrc ? (
-                    <Image
-                      src={imageSrc}
-                      alt={model.displayName}
-                      fill
-                      className="object-contain p-1 transition-transform duration-300 group-hover:scale-105"
-                      sizes="48px"
-                    />
-                  ) : (
-                    <span className="flex h-full items-center justify-center text-xs font-black text-muted-foreground/30">
-                      4×4
+        {/* Models — every brand is rendered so all model links are in the
+            HTML (crawlable); inactive brands are just hidden. */}
+        {brands.map((brand) => (
+          <div
+            key={brand.slug}
+            hidden={brand.slug !== current.slug}
+            className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+          >
+            {brand.models.map((model) => {
+              const label = yearLabel(model);
+              return (
+                <Link
+                  key={model.slug}
+                  href={`/${model.slug}`}
+                  className="group flex items-center gap-3 rounded-xl border border-border bg-card p-2.5 transition-all hover:border-accent hover:bg-muted"
+                >
+                  <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted/60">
+                    {MODEL_THUMBS.has(model.slug) ? (
+                      <Image
+                        src={`/images/models/thumbs/${model.slug}.webp`}
+                        alt=""
+                        width={96}
+                        height={96}
+                        className="size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-xs font-black text-muted-foreground/30">
+                        4×4
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block truncate text-sm font-semibold leading-tight">
+                      {model.displayName}
                     </span>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <span className="block truncate text-sm font-semibold leading-tight">
-                    {model.displayName}
-                  </span>
-                  {label && (
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {label}
-                    </span>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                    {label && (
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {label}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </section>
   );
