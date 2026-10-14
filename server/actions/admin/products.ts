@@ -3,6 +3,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { revalidatePublicSite } from "./revalidate-public";
 import { redirect } from "next/navigation";
 
 const LIST_PAGE_SIZE = 20;
@@ -145,6 +146,8 @@ export async function createProduct(data: ProductFormData) {
     });
 
     revalidatePath("/admin/products");
+
+    revalidatePublicSite();
     redirect(`/admin/products/${product.id}/edit`);
   } catch (error) {
     if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
@@ -213,6 +216,8 @@ export async function updateProduct(id: string, data: ProductFormData) {
     ]);
 
     revalidatePath("/admin/products");
+
+    revalidatePublicSite();
     revalidatePath(`/admin/products/${id}/edit`);
     return { success: true };
   } catch {
@@ -224,6 +229,7 @@ export async function deleteProduct(id: string) {
   try {
     await prisma.product.delete({ where: { id } });
     revalidatePath("/admin/products");
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при удалении товара." };
@@ -244,6 +250,8 @@ export async function togglePublished(id: string) {
     });
 
     revalidatePath("/admin/products");
+
+    revalidatePublicSite();
     return { success: true };
   } catch {
     return { error: "Ошибка при обновлении статуса." };

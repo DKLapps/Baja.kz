@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
+import { productCardSelect } from "./products";
 
 export const getCachedProductBrands = unstable_cache(
   async () => {
@@ -12,7 +14,7 @@ export const getCachedProductBrands = unstable_cache(
     });
   },
   ["product-brands"],
-  { revalidate: 3600 }
+  { revalidate: 3600, tags: ["product-brands"] }
 );
 
 export async function getBrands() {
@@ -39,23 +41,15 @@ export async function getProductBrands() {
   });
 }
 
-export async function getProductBrandBySlug(slug: string) {
+export const getProductBrandBySlug = cache(async (slug: string) => {
   return prisma.productBrand.findUnique({
-    where: { slug },
+    where: { slug, isPublished: true },
     include: {
       products: {
         where: { isPublished: true },
-        include: {
-          images: { where: { isPrimary: true }, take: 1 },
-          category: { select: { name: true, slug: true } },
-          productBrand: { select: { name: true } },
-          compatibilities: {
-            include: { model: { select: { displayName: true } } },
-            take: 3,
-          },
-        },
-        orderBy: { createdAt: "desc" },
+        select: productCardSelect,
+        orderBy: [{ images: { _count: "desc" } }, { createdAt: "desc" }],
       },
     },
   });
-}
+});

@@ -39,7 +39,7 @@ const DELIVERY_FAQ = [
 export default function DeliveryPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 md:py-16">
-      <Breadcrumbs items={[{ label: "Доставка" }]} />
+      <Breadcrumbs items={[{ label: "Доставка" }]} currentPath="/delivery" />
 
       <h1 className="mb-8 text-3xl font-bold tracking-tight md:text-4xl">
         Доставка

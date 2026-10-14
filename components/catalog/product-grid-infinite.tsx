@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { ProductCard } from "@/components/product/product-card";
@@ -9,27 +10,39 @@ type Product = Parameters<typeof ProductCard>[0]["product"];
 
 interface ProductGridInfiniteProps {
   initialProducts: Product[];
+  /** Server-rendered page (?page=N) — infinite scroll continues from here. */
+  initialPage?: number;
   total: number;
   totalPages: number;
 }
 
+/** Same query string with another page number (page 1 drops the param). */
+function pageHref(searchParams: URLSearchParams, page: number): string {
+  const params = new URLSearchParams(searchParams.toString());
+  if (page > 1) params.set("page", String(page));
+  else params.delete("page");
+  const qs = params.toString();
+  return qs ? `/catalog?${qs}` : "/catalog";
+}
+
 export function ProductGridInfinite({
   initialProducts,
+  initialPage = 1,
   totalPages,
 }: ProductGridInfiniteProps) {
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>(initialProducts);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
   const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(totalPages > 1);
+  const [hasMore, setHasMore] = useState(initialPage < totalPages);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  // Reset when the server sends a fresh first page (filters changed)
+  // Reset when the server sends a fresh page (filters changed)
   useEffect(() => {
     setProducts(initialProducts);
-    setPage(1);
-    setHasMore(totalPages > 1);
-  }, [initialProducts, totalPages]);
+    setPage(initialPage);
+    setHasMore(initialPage < totalPages);
+  }, [initialProducts, initialPage, totalPages]);
 
   const loadMore = useCallback(async () => {
     if (loading || !hasMore) return;
@@ -93,6 +106,15 @@ export function ProductGridInfinite({
 
   return (
     <div>
+      <h2 className="sr-only">Список товаров</h2>
+      {initialPage > 1 && (
+        <Link
+          href={pageHref(searchParams, initialPage - 1)}
+          className="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground"
+        >
+          ← Предыдущая страница
+        </Link>
+      )}
       <div
         className="grid grid-cols-2 gap-3 lg:grid-cols-3"
         role="list"
@@ -100,7 +122,7 @@ export function ProductGridInfinite({
       >
         {products.map((product, i) => (
           <div key={`${product.slug}-${i}`} role="listitem">
-            <ProductCard product={product} />
+            <ProductCard product={product} priority={i < 2} />
           </div>
         ))}
       </div>
@@ -110,13 +132,18 @@ export function ProductGridInfinite({
           {loading ? (
             <Loader2 className="size-6 animate-spin text-muted-foreground" />
           ) : (
-            <button
-              type="button"
-              onClick={loadMore}
+            // A real link to the next page keeps every product crawlable;
+            // with JS it appends the next page in place instead.
+            <a
+              href={pageHref(searchParams, page + 1)}
+              onClick={(e) => {
+                e.preventDefault();
+                loadMore();
+              }}
               className="rounded-xl border border-border bg-card px-6 py-2.5 text-sm font-semibold transition-colors hover:border-accent hover:bg-muted"
             >
               Показать ещё
-            </button>
+            </a>
           )}
         </div>
       )}

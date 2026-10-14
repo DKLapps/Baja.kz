@@ -1,8 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { productImageSrc } from "@/lib/images";
 
 type ProductCardProps = {
+  /** Above-the-fold card: load its image eagerly with high priority (LCP). */
+  priority?: boolean;
   product: {
     slug: string;
     name: string;
@@ -27,7 +30,7 @@ function formatPrice(price: unknown): string {
   }).format(num);
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, priority = false }: ProductCardProps) {
   const primaryImage = product.images[0];
   const firstCompat = product.compatibilities[0];
 
@@ -48,11 +51,13 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className={`relative aspect-square w-full sm:aspect-[4/3] ${primaryImage ? "bg-white" : "bg-muted"}`}>
         {primaryImage ? (
           <Image
-            src={primaryImage.url}
+            src={productImageSrc(primaryImage.url)}
             alt={primaryImage.alt ?? product.name}
             fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
+            sizes="(max-width: 1024px) 50vw, 320px"
             className="object-contain p-2 transition-transform group-hover:scale-105"
+            preload={priority}
+            fetchPriority={priority ? "high" : "auto"}
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">

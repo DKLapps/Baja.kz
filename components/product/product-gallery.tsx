@@ -1,14 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Package, ChevronLeft, ChevronRight, Expand } from "lucide-react";
-import Lightbox from "yet-another-react-lightbox";
-import Zoom from "yet-another-react-lightbox/plugins/zoom";
-import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
-import "yet-another-react-lightbox/styles.css";
-import "yet-another-react-lightbox/plugins/thumbnails.css";
 import { cn } from "@/lib/utils";
+import { productImageSrc } from "@/lib/images";
+
+// Lightbox JS/CSS is only needed after the first tap on the photo.
+const ProductLightbox = dynamic(() => import("./product-lightbox"), { ssr: false });
 
 type GalleryImage = {
   id: string;
@@ -24,6 +24,8 @@ type ProductGalleryProps = {
 export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  // Mount the lightbox on first open only, then keep it for close animations
+  const [lightboxLoaded, setLightboxLoaded] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const movedRef = useRef(false);
 
@@ -67,16 +69,20 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           touchStartX.current = null;
         }}
         onClick={() => {
-          if (!movedRef.current) setOpen(true);
+          if (!movedRef.current) {
+            setLightboxLoaded(true);
+            setOpen(true);
+          }
         }}
       >
         <Image
-          src={activeImage.url}
+          src={productImageSrc(activeImage.url)}
           alt={activeImage.alt ?? productName}
           fill
-          sizes="(max-width: 768px) 100vw, 50vw"
+          sizes="(max-width: 768px) 100vw, 600px"
           className="object-contain"
-          priority
+          preload={activeIndex === 0}
+          fetchPriority={activeIndex === 0 ? "high" : "auto"}
         />
 
         {/* Zoom hint */}
@@ -123,6 +129,8 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             <button
               key={img.id}
               type="button"
+              aria-label={`Фото ${i + 1}`}
+              aria-current={i === activeIndex}
               onClick={() => setActiveIndex(i)}
               className={cn(
                 "relative size-16 flex-shrink-0 overflow-hidden rounded-lg border-2 bg-white transition-all sm:size-20",
@@ -132,8 +140,8 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
               )}
             >
               <Image
-                src={img.url}
-                alt={img.alt ?? `${productName} — фото ${i + 1}`}
+                src={productImageSrc(img.url)}
+                alt=""
                 fill
                 sizes="80px"
                 className="object-contain p-1"
@@ -144,17 +152,15 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
       )}
 
       {/* Fullscreen lightbox: swipe + pinch/double-tap zoom */}
-      <Lightbox
-        open={open}
-        close={() => setOpen(false)}
-        index={activeIndex}
-        on={{ view: ({ index }) => setActiveIndex(index) }}
-        slides={images.map((img) => ({ src: img.url, alt: img.alt ?? productName }))}
-        plugins={count > 1 ? [Zoom, Thumbnails] : [Zoom]}
-        zoom={{ maxZoomPixelRatio: 3, doubleTapDelay: 250, doubleClickDelay: 250 }}
-        carousel={{ finite: count <= 1 }}
-        styles={{ container: { backgroundColor: "rgba(0, 0, 0, .92)" } }}
-      />
+      {lightboxLoaded && (
+        <ProductLightbox
+          open={open}
+          index={activeIndex}
+          slides={images.map((img) => ({ src: productImageSrc(img.url), alt: img.alt ?? productName }))}
+          onClose={() => setOpen(false)}
+          onView={setActiveIndex}
+        />
+      )}
     </div>
   );
 }

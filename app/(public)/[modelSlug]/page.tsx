@@ -1,17 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SITE_NAME } from "@/lib/constants";
+import { absoluteUrl, cleanTitle } from "@/lib/metadata";
+import { formatYearRange } from "@/lib/product-text";
 import { getModels, getModelBySlug, getModelWithProducts, getModelCategories } from "@/server/queries/models";
+import { JsonLd, createBreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { ModelHero } from "@/components/blocks/model-hero";
 import { ProductCard } from "@/components/product/product-card";
 import { Button } from "@/components/ui/button";
 import { Wrench } from "lucide-react";
 
+export const revalidate = 3600;
+
 type ModelPageProps = {
   params: Promise<{ modelSlug: string }>;
 };
+
+async function loadModel(modelSlug: string) {
+  try {
+    return await getModelBySlug(modelSlug);
+  } catch {
+    return null; // DB unavailable
+  }
+}
 
 export async function generateStaticParams() {
   try {
@@ -26,32 +38,52 @@ export async function generateMetadata({
   params,
 }: ModelPageProps): Promise<Metadata> {
   const { modelSlug } = await params;
-  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
+  const model = await loadModel(modelSlug);
+  if (!model) notFound();
+
+  const years = formatYearRange(model.yearFrom, model.yearTo);
+  const title = model.seoTitle
+    ? cleanTitle(model.seoTitle)
+    : `Тюнинг и запчасти для ${model.displayName}${years ? ` ${years}` : ""} — купить в Казахстане`;
+  const description =
+    model.seoDescription ??
+    `Запчасти и тюнинг для ${model.displayName}: лифт-киты и амортизаторы, LED-свет, защита и аксессуары от FOX, King Shocks, ICON, Baja Designs. Доставка из США по Казахстану, подбор по VIN.`;
+  const url = absoluteUrl(`/${model.slug}`);
+
+  // Models without products are thin pages — keep them out of the index
+  let hasProducts = true;
   try {
-    model = await getModelBySlug(modelSlug);
+    hasProducts = (await getModelCategories(modelSlug)).length > 0;
   } catch {
-    // DB unavailable
+    // DB unavailable — assume indexable
   }
-  if (!model) return { title: "Модель не найдена" };
 
   return {
-    title: model.seoTitle ?? `${model.displayName} — запчасти и аксессуары | ${SITE_NAME}`,
-    description:
-      model.seoDescription ??
-      `Запчасти и аксессуары для ${model.displayName}. Подвеска, автосвет, защита и тюнинг из США.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    robots: hasProducts ? undefined : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website",
+      locale: "ru_KZ",
+      images: [{ url: absoluteUrl(`/images/models/${model.slug}.webp`) }],
+    },
   };
 }
 
 export default async function ModelPage({ params }: ModelPageProps) {
   const { modelSlug } = await params;
 
-  let model: Awaited<ReturnType<typeof getModelBySlug>> = null;
+  const model = await loadModel(modelSlug);
+  if (!model) notFound();
+
   let categories: Awaited<ReturnType<typeof getModelCategories>> = [];
   let modelWithProducts: Awaited<ReturnType<typeof getModelWithProducts>> = null;
-
   try {
-    [model, categories, modelWithProducts] = await Promise.all([
-      getModelBySlug(modelSlug),
+    [categories, modelWithProducts] = await Promise.all([
       getModelCategories(modelSlug),
       getModelWithProducts(modelSlug),
     ]);
@@ -59,21 +91,20 @@ export default async function ModelPage({ params }: ModelPageProps) {
     // DB unavailable
   }
 
-  if (!model) notFound();
-
-  const rawProducts = modelWithProducts?.products ?? [];
-  // Map products to include model info in compatibilities for ProductCard
-  const products = rawProducts.map((p: typeof rawProducts[number]) => ({
-    ...p,
-    compatibilities: p.compatibilities.map((c: typeof p.compatibilities[number]) => ({
-      ...c,
-      model: { displayName: model.displayName },
-    })),
-  }));
+  const products = modelWithProducts?.products ?? [];
+  const totalProducts = modelWithProducts?.total ?? 0;
   const firstCategorySlug = categories[0]?.slug;
+  const intro = model.longDescription ?? model.shortDescription;
 
   return (
     <>
+      <JsonLd
+        data={createBreadcrumbJsonLd([
+          { name: "Главная", path: "/" },
+          { name: model.displayName, path: `/${model.slug}` },
+        ])}
+      />
+
       {/* Hero */}
       <ModelHero
         displayName={model.displayName}
@@ -83,6 +114,22 @@ export default async function ModelPage({ params }: ModelPageProps) {
         firstCategorySlug={firstCategorySlug}
         modelSlug={model.slug}
       />
+
+      {/* Intro text — unique copy for the model landing page */}
+      {intro && (
+        <section className="border-b border-border py-8 md:py-10">
+          <div className="mx-auto max-w-7xl px-4 md:px-6">
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground md:text-base">
+              {intro}
+              {totalProducts > 0 && (
+                <>
+                  {" "}В каталоге {totalProducts} {totalProducts === 1 ? "товар" : totalProducts < 5 ? "товара" : "товаров"} для {model.displayName}: подбираем по году выпуска и комплектации, доставляем из США по Казахстану.
+                </>
+              )}
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* Categories */}
       {categories.length > 0 && (
@@ -127,11 +174,11 @@ export default async function ModelPage({ params }: ModelPageProps) {
                 size="sm"
                 render={<Link href={`/catalog?model=${model.slug}`} />}
               >
-                Все товары
+                Все {totalProducts}
               </Button>
             </div>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {products.slice(0, 8).map((product: typeof products[number]) => (
+              {products.map((product) => (
                 <ProductCard key={product.slug} product={product} />
               ))}
             </div>

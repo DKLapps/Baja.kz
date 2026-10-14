@@ -1,6 +1,32 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { expandSearchTerm } from "@/lib/search-synonyms";
+
+/**
+ * Exactly the fields ProductCard renders. Listings must not use `include:` —
+ * that ships every scalar (full description, SEO fields…) into the RSC
+ * payload of client grids and bloats the HTML.
+ */
+export const productCardSelect = {
+  slug: true,
+  name: true,
+  priceType: true,
+  price: true,
+  status: true,
+  productBrand: { select: { name: true, slug: true } },
+  category: { select: { name: true, slug: true } },
+  images: {
+    orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+    take: 1,
+    select: { url: true, alt: true },
+  },
+  compatibilities: {
+    take: 3,
+    select: { yearFrom: true, yearTo: true, model: { select: { displayName: true } } },
+  },
+} satisfies Prisma.ProductSelect;
 
 export type ProductFilters = {
   modelSlugs?: string[];
@@ -70,13 +96,8 @@ export async function getProducts(filters: ProductFilters = {}) {
   const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
-      include: {
-        images: { where: { isPrimary: true }, take: 1 },
-        productBrand: { select: { name: true, slug: true } },
-        category: { select: { name: true, slug: true } },
-        compatibilities: { include: { model: { select: { displayName: true } } }, take: 3 },
-      },
-      orderBy: { createdAt: "desc" },
+      select: productCardSelect,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -91,6 +112,30 @@ export async function getProducts(filters: ProductFilters = {}) {
     totalPages: Math.ceil(total / pageSize),
   };
 }
+
+/**
+ * Catalog listing + filter counts, cached per filter combination. The catalog
+ * is dynamic (searchParams), so without this every visit runs ~6 queries.
+ * Price is returned as a number (Decimal is not serializable).
+ */
+export const getCachedCatalog = unstable_cache(
+  async (filters: ProductFilters) => {
+    const [result, availableFilters] = await Promise.all([
+      getProducts(filters),
+      getAvailableFilters(filters),
+    ]);
+    return {
+      ...result,
+      products: result.products.map((p) => ({
+        ...p,
+        price: p.price != null ? Number(p.price) : null,
+      })),
+      availableFilters,
+    };
+  },
+  ["catalog"],
+  { revalidate: 300, tags: ["products"] }
+);
 
 // ─── Smart filter: available options with counts ────────────────────────────
 
@@ -190,7 +235,8 @@ export async function getAvailableFilters(filters: ProductFilters): Promise<Avai
 
 // ─── Other queries (unchanged) ──────────────────────────────────────────────
 
-export async function getProductBySlug(slug: string) {
+/** Deduped per request: generateMetadata and the page share one query. */
+export const getProductBySlug = cache(async (slug: string) => {
   return prisma.product.findUnique({
     where: { slug, isPublished: true },
     include: {
@@ -204,20 +250,30 @@ export async function getProductBySlug(slug: string) {
       attributes: { orderBy: { sortOrder: "asc" } },
     },
   });
-}
+});
 
 export async function getFeaturedProducts(limit = 8) {
-  return prisma.product.findMany({
+  const featured = await prisma.product.findMany({
     where: { isPublished: true, isFeatured: true },
-    include: {
-      images: { where: { isPrimary: true }, take: 1 },
-      productBrand: true,
-      category: true,
-      compatibilities: { include: { model: true }, take: 3 },
-    },
+    select: productCardSelect,
     take: limit,
     orderBy: { createdAt: "desc" },
   });
+  if (featured.length >= 4) return featured;
+  // No curated picks yet → show products that have a photo, so the home page
+  // block is never empty or full of placeholders.
+  const fill = await prisma.product.findMany({
+    where: {
+      isPublished: true,
+      isFeatured: false,
+      images: { some: {} },
+      priceType: "fixed",
+    },
+    select: productCardSelect,
+    take: limit - featured.length,
+    orderBy: { updatedAt: "desc" },
+  });
+  return [...featured, ...fill];
 }
 
 export async function getRelatedProducts(
@@ -231,12 +287,9 @@ export async function getRelatedProducts(
       categoryId,
       id: { not: productId },
     },
-    include: {
-      images: { where: { isPrimary: true }, take: 1 },
-      productBrand: true,
-      compatibilities: { include: { model: true }, take: 2 },
-    },
+    select: productCardSelect,
     take: limit,
-    orderBy: { createdAt: "desc" },
+    // Products with photos first — related blocks are mostly visual
+    orderBy: [{ images: { _count: "desc" } }, { createdAt: "desc" }],
   });
 }

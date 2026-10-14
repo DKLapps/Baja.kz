@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
+import { productCardSelect } from "./products";
 
 export const getCachedCategories = unstable_cache(
   async () => {
@@ -13,7 +15,7 @@ export const getCachedCategories = unstable_cache(
     });
   },
   ["categories"],
-  { revalidate: 3600 }
+  { revalidate: 3600, tags: ["categories"] }
 );
 
 export async function getCategories() {
@@ -39,35 +41,36 @@ export async function getCategoryBySlug(slug: string) {
   });
 }
 
-export async function getCategoryForModel(
-  modelSlug: string,
-  categorySlug: string
-) {
-  const model = await prisma.model.findUnique({
-    where: { slug: modelSlug },
-  });
-  const category = await prisma.category.findUnique({
-    where: { slug: categorySlug },
-  });
-  if (!model || !category) return null;
+/** Products of one category that fit one model. Deduped per request. */
+export const getCategoryForModel = cache(
+  async (modelSlug: string, categorySlug: string) => {
+    const [model, category] = await Promise.all([
+      prisma.model.findUnique({ where: { slug: modelSlug }, select: { id: true } }),
+      prisma.category.findUnique({
+        where: { slug: categorySlug, isPublished: true },
+        select: { id: true, name: true, slug: true, description: true },
+      }),
+    ]);
+    if (!model || !category) return null;
 
-  const products = await prisma.product.findMany({
-    where: {
-      isPublished: true,
-      categoryId: category.id,
-      compatibilities: { some: { modelId: model.id } },
-    },
-    include: {
-      images: { where: { isPrimary: true }, take: 1 },
-      productBrand: true,
-      subcategory: true,
-      compatibilities: {
-        where: { modelId: model.id },
-        include: { generation: true },
+    const products = await prisma.product.findMany({
+      where: {
+        isPublished: true,
+        categoryId: category.id,
+        compatibilities: { some: { modelId: model.id } },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      select: {
+        ...productCardSelect,
+        subcategory: { select: { name: true, slug: true } },
+        compatibilities: {
+          where: { modelId: model.id },
+          take: 1,
+          select: { yearFrom: true, yearTo: true, model: { select: { displayName: true } } },
+        },
+      },
+      orderBy: [{ images: { _count: "desc" } }, { createdAt: "desc" }],
+    });
 
-  return { model, category, products };
-}
+    return { category, products };
+  }
+);

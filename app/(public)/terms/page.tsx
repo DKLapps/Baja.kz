@@ -11,7 +11,7 @@ export const metadata = createMetadata({
 export default function TermsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 md:py-16">
-      <Breadcrumbs items={[{ label: "Условия использования" }]} />
+      <Breadcrumbs items={[{ label: "Условия использования" }]} currentPath="/terms" />
 
       <h1 className="mb-8 text-3xl font-bold tracking-tight md:text-4xl">
         Условия использования

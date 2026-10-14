@@ -29,10 +29,14 @@ export async function GET(request: Request) {
     price: p.price != null ? Number(p.price) : null,
   }));
 
-  return NextResponse.json({
-    products,
-    page: result.page,
-    totalPages: result.totalPages,
-    total: result.total,
-  });
+  return NextResponse.json(
+    {
+      products,
+      page: result.page,
+      totalPages: result.totalPages,
+      total: result.total,
+    },
+    // Same data for every visitor — let the CDN absorb infinite-scroll traffic
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } }
+  );
 }

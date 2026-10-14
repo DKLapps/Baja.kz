@@ -264,10 +264,12 @@ async function importProducts(prisma: PrismaClient, products: NormalizedProduct[
     const productBrandId = lookups.productBrandBySlug.get(product.productBrandSlug) || null;
 
     // Generate SEO fields
-    const seoTitle = product.seoTitle ||
-      `${product.name} купить в Казахстане | AutoParts4x4`.slice(0, 70);
-    const seoDescription = product.seoDescription ||
-      `${product.name} — доставка по Казахстану. Оригинальные запчасти для внедорожников из США.`.slice(0, 160);
+    // Leave SEO fields empty unless the sheet provides them: the product page
+    // builds unique title/description from brand + name + vehicle + price
+    // (lib/product-text.ts). Generated "… | AutoParts4x4" titles were identical
+    // for same-named products and doubled the brand.
+    const seoTitle = product.seoTitle || null;
+    const seoDescription = product.seoDescription || null;
     const shortDescription = product.shortDescription ||
       product.scrapedDescription?.slice(0, 200) || null;
     const description = product.description ||
@@ -303,7 +305,7 @@ async function importProducts(prisma: PrismaClient, products: NormalizedProduct[
           originCountry: "США",
           seoTitle,
           seoDescription,
-          shippingNotes: "Доставка по Казахстану 3-7 дней. Склад в Алматы.",
+          shippingNotes: "Под заказ из США: 2–4 недели до Алматы, далее транспортной компанией по Казахстану. Точный срок и стоимость доставки подтвердит менеджер.",
           warrantyNotes: "Гарантия производителя.",
         },
       });

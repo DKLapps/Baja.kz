@@ -3,7 +3,7 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { getBlogPosts } from "@/server/queries/blog";
 import { BlogCard } from "@/components/blog/blog-card";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export const metadata = createMetadata({
   title: "Блог Baja — статьи о запчастях для пикапов и SUV",
@@ -22,7 +22,7 @@ export default async function BlogPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:py-16">
-      <Breadcrumbs items={[{ label: "Блог" }]} />
+      <Breadcrumbs items={[{ label: "Блог" }]} currentPath="/blog" />
 
       <h1 className="mb-8 text-3xl font-bold tracking-tight md:text-4xl">
         Блог

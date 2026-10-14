@@ -7,6 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "fs";
 import * as cheerio from "cheerio";
 import pLimit from "p-limit";
 import type { NormalizedProduct } from "./import-products";
+import { extractProductImages, isJunkImageUrl } from "./lib/product-images";
 
 const CACHE_FILE = "data/scrape-cache.json";
 const CONCURRENCY = 2; // Be polite to servers
@@ -91,59 +92,6 @@ function extractJsonLd($: cheerio.CheerioAPI): Record<string, unknown> | null {
     } catch { /* skip */ }
   }
   return null;
-}
-
-function extractImages($: cheerio.CheerioAPI, baseUrl: string): string[] {
-  const images = new Set<string>();
-
-  // 1. JSON-LD images
-  const jsonLd = extractJsonLd($);
-  if (jsonLd) {
-    const ldImages = jsonLd.image;
-    if (typeof ldImages === "string") images.add(ldImages);
-    else if (Array.isArray(ldImages)) {
-      for (const img of ldImages) {
-        if (typeof img === "string") images.add(img);
-        else if (img?.url) images.add(img.url);
-      }
-    }
-  }
-
-  // 2. OG image
-  const ogImage = $('meta[property="og:image"]').attr("content");
-  if (ogImage) images.add(ogImage);
-
-  // 3. Product gallery images (common patterns)
-  $('img[data-src], img[data-zoom-image], .product-gallery img, .product-images img, .product__media img, [class*="gallery"] img, [class*="product-image"] img')
-    .each((_, el) => {
-      const src = $(el).attr("data-src") || $(el).attr("data-zoom-image") || $(el).attr("src");
-      if (src && !src.includes("placeholder") && !src.includes("svg") && !src.includes("icon")) {
-        images.add(src);
-      }
-    });
-
-  // 4. srcset images (for high-res)
-  $("img[srcset]").each((_, el) => {
-    const srcset = $(el).attr("srcset") || "";
-    const parts = srcset.split(",").map((s) => s.trim().split(" ")[0]);
-    for (const src of parts) {
-      if (src && src.startsWith("http") && !src.includes("placeholder")) {
-        images.add(src);
-      }
-    }
-  });
-
-  // Resolve relative URLs
-  const resolved = new Set<string>();
-  for (const img of images) {
-    try {
-      resolved.add(new URL(img, baseUrl).href);
-    } catch {
-      resolved.add(img);
-    }
-  }
-
-  return Array.from(resolved).slice(0, 8); // Max 8 images per product
 }
 
 function cleanDescriptionText(raw: string): string {
@@ -254,7 +202,11 @@ function extractSpecs($: cheerio.CheerioAPI): Record<string, string> {
 
 // ─── Main scraper ───────────────────────────────────────────────────────────
 
-async function scrapeSingleProduct(url: string, cache: ScrapeCache): Promise<ScrapedData | null> {
+async function scrapeSingleProduct(
+  url: string,
+  product: { name: string },
+  cache: ScrapeCache
+): Promise<ScrapedData | null> {
   // Check cache
   const cached = cache[url];
   if (cached && Date.now() - cached.timestamp < 7 * 24 * 60 * 60 * 1000) {
@@ -265,7 +217,12 @@ async function scrapeSingleProduct(url: string, cache: ScrapeCache): Promise<Scr
   if (!html) return null;
 
   const $ = cheerio.load(html);
-  const images = extractImages($, url);
+  // Only the product's own gallery (Shopify JSON / Magento gallery / JSON-LD /
+  // og:image) — never every <img> on the page, which pulled in banners,
+  // badges and sibling products. Run scripts/fix-product-images.ts after
+  // import to download-check and dedupe them.
+  const { images: found } = await extractProductImages(url, product);
+  const images = found.filter((src) => !isJunkImageUrl(src)).slice(0, 8);
   const description = extractDescription($);
   const specs = extractSpecs($);
 
@@ -291,7 +248,7 @@ export async function scrapeProducts(products: NormalizedProduct[]): Promise<Nor
     limit(async () => {
       const url = product.sourceUrl!;
       try {
-        const data = await scrapeSingleProduct(url, cache);
+        const data = await scrapeSingleProduct(url, product, cache);
         if (data) {
           product.scrapedImages = data.images;
           product.scrapedDescription = data.description;

@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
+import { productCardSelect } from "./products";
 
 export const getCachedModels = unstable_cache(
   async () => {
@@ -13,7 +15,7 @@ export const getCachedModels = unstable_cache(
     });
   },
   ["models"],
-  { revalidate: 3600 }
+  { revalidate: 3600, tags: ["models"] }
 );
 
 export async function getModels() {
@@ -24,7 +26,7 @@ export async function getModels() {
   });
 }
 
-export async function getModelBySlug(slug: string) {
+export const getModelBySlug = cache(async (slug: string) => {
   return prisma.model.findUnique({
     where: { slug, isPublished: true },
     include: {
@@ -35,44 +37,43 @@ export async function getModelBySlug(slug: string) {
       },
     },
   });
-}
+});
 
-export async function getModelWithProducts(
-  modelSlug: string,
-  categorySlug?: string
-) {
+/** Latest products for a model page (card fields only) + total count. */
+export async function getModelWithProducts(modelSlug: string, limit = 8) {
   const model = await prisma.model.findUnique({
     where: { slug: modelSlug, isPublished: true },
-    include: { brand: true, generations: true },
+    select: { id: true },
   });
   if (!model) return null;
 
-  const where: Record<string, unknown> = {
+  const where = {
     isPublished: true,
     compatibilities: { some: { modelId: model.id } },
   };
-  if (categorySlug) {
-    where.category = { slug: categorySlug };
-  }
-
-  const products = await prisma.product.findMany({
-    where,
-    include: {
-      images: { where: { isPrimary: true }, take: 1 },
-      productBrand: true,
-      category: true,
-      compatibilities: {
-        where: { modelId: model.id },
-        include: { generation: true },
+  const [products, total] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      select: {
+        ...productCardSelect,
+        // Show this model's fitment on the card, not an arbitrary first one
+        compatibilities: {
+          where: { modelId: model.id },
+          take: 1,
+          select: { yearFrom: true, yearTo: true, model: { select: { displayName: true } } },
+        },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      // Products with photos first — the model page is a visual landing
+      orderBy: [{ images: { _count: "desc" } }, { createdAt: "desc" }],
+      take: limit,
+    }),
+    prisma.product.count({ where }),
+  ]);
 
-  return { model, products };
+  return { products, total };
 }
 
-export async function getModelCategories(modelSlug: string) {
+export const getModelCategories = cache(async (modelSlug: string) => {
   const model = await prisma.model.findUnique({
     where: { slug: modelSlug },
   });
@@ -92,4 +93,4 @@ export async function getModelCategories(modelSlug: string) {
       subcategories: { where: { isPublished: true } },
     },
   });
-}
+});
