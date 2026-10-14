@@ -13,6 +13,9 @@
  */
 
 import * as cheerio from "cheerio";
+import { existsSync } from "fs";
+import { readFile } from "fs/promises";
+import path from "path";
 import sharp from "sharp";
 
 const UA =
@@ -583,17 +586,30 @@ export type ImageProbe = {
   error?: string;
 };
 
+/** Site-relative paths ("/images/products/…") are files we host in public/. */
+async function loadImage(url: string): Promise<{ status: number; contentType: string | null; buf?: Buffer }> {
+  if (url.startsWith("/") && !url.startsWith("//")) {
+    const file = path.join(process.cwd(), "public", decodeURIComponent(url.split("?")[0]));
+    if (!existsSync(file)) return { status: 404, contentType: null };
+    return { status: 200, contentType: `image/${path.extname(file).slice(1)}`, buf: await readFile(file) };
+  }
+  const res = await fetch(toHttps(url), {
+    headers: { "User-Agent": UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(20000),
+  });
+  const contentType = res.headers.get("content-type");
+  if (!res.ok) return { status: res.status, contentType };
+  return { status: res.status, contentType, buf: Buffer.from(await res.arrayBuffer()) };
+}
+
 export async function probeImage(url: string): Promise<ImageProbe> {
   const base = { url, ok: false, status: 0, contentType: null, bytes: 0, width: 0, height: 0, dhash: null };
   try {
-    const res = await fetch(toHttps(url), {
-      headers: { "User-Agent": UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(20000),
-    });
-    const contentType = res.headers.get("content-type");
-    if (!res.ok) return { ...base, status: res.status, contentType, error: `HTTP ${res.status}` };
-    const buf = Buffer.from(await res.arrayBuffer());
+    const res = await loadImage(url);
+    const contentType = res.contentType;
+    if (!res.buf) return { ...base, status: res.status, contentType, error: `HTTP ${res.status}` };
+    const buf = res.buf;
     if (!contentType?.startsWith("image/") && buf.length < 100) {
       return { ...base, status: res.status, contentType, bytes: buf.length, error: "not an image" };
     }

@@ -23,7 +23,7 @@ npx tsx scripts/fix-product-images.ts                 # Dry run: audit photos �
 npx tsx scripts/fix-product-images.ts --apply         # Replace with manufacturer gallery, drop junk/dupes/low-res
 ```
 
-Always run `fix-product-images.ts` after an import. It needs `data/normalized-products.json` (steps fetch + normalize) for source URLs. Galleries of sites that block scripts (Baja Designs, Bilstein) are pre-extracted in `scripts/data/image-sources.json` (slug → URLs) and used first. KC HiLiTES blocks even image downloads (Cloudflare 403) — its photos can't be hotlinked, only uploaded to our own storage.
+Always run `fix-product-images.ts` after an import. It needs `data/normalized-products.json` (steps fetch + normalize) for source URLs. Galleries of sites that block scripts (Baja Designs, Bilstein) are pre-extracted in `scripts/data/image-sources.json` (slug → URLs) and used first. KC HiLiTES blocks even image downloads (Cloudflare 403), so its official photos (KC's dealer feed on `aw1.imgix.net`, via toysfortrucks.com pages) are stored in `public/images/products/kc/` and listed in the same file as site-relative paths — `probeImage` reads those from `public/`.
 
 ```bash
 npx tsx scripts/sync-blog-posts.ts --apply    # Load content/blog/*.md into BlogPost (skips existing slugs; --update overwrites)
@@ -40,6 +40,12 @@ npx tsx scripts/clean-descriptions.ts --dry   # Preview: strip Magento CSS from 
 npx tsx scripts/clean-descriptions.ts         # Apply. Pass DATABASE_URL= for prod.
 npx tsx scripts/fix-product-content.ts --apply # Fix old shippingNotes, clear auto "| AutoParts4x4" SEO titles
 ```
+
+```bash
+npx tsx scripts/apply-descriptions-ru.ts --apply # Reviewed RU descriptions (scripts/data/descriptions-ru.json); fields already in Russian are kept
+```
+
+**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact.
 
 ## Stack
 
