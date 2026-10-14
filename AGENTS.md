@@ -23,7 +23,7 @@ npx tsx scripts/import-products.ts --step=import      # Write to database
 
 Set `DATABASE_URL` env var to target production (Supabase) instead of local DB.
 
-Admin dev login: `admin@baja.kz` / `admin123` (overridable via `ADMIN_EMAIL`/`ADMIN_PASSWORD`).
+Admin dev login: `admin@baja.kz` / `admin123` — **local dev only** (`NODE_ENV !== "production"`). In production these defaults are disabled: `ADMIN_PASSWORD` and `ADMIN_JWT_SECRET` must be set on Vercel, otherwise login fails and middleware redirects every `/admin` request to `/admin/login`.
 
 ```bash
 npx tsx scripts/clean-descriptions.ts --dry   # Preview: strip Magento CSS from product descriptions
@@ -84,6 +84,7 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 - **Deploy**: Push to `main` → Vercel auto-deploys. DB data is separate — run import script with production `DATABASE_URL` to update products.
 - **Prisma Decimal + Client Components**: `Product.price` is `Decimal`. When fetching products for Client Components, use `select:` (not `include:`) to omit `price` — otherwise React hydration crashes with "Only plain objects can be passed". Admin list queries do this.
 - **Admin `flex-1 min-w-0`**: `app/admin/layout.tsx` main content wrapper has `flex-1 min-w-0`. Without `min-w-0`, long input values / `<select>` options / textarea content push the flex child past viewport width → horizontal scroll on mobile.
+- **Admin auth config**: `lib/auth-config.ts` (Edge-safe, no Node imports) is the single source for admin credentials + JWT secret, shared by `lib/auth.ts` and `middleware.ts`. Dev fallbacks only apply outside production. JWT secret = `ADMIN_JWT_SECRET`, falling back to `REVALIDATE_SECRET` for older deploys. Password compared via SHA-256 + `crypto.timingSafeEqual` in `lib/auth.ts` (Node-only, never import it from middleware).
 - **Admin server actions auth**: Relies on `middleware.ts` gating `/admin/*`. Server Actions POST to their originating page URL so middleware catches them. No per-action auth check needed.
 - **Magento Page Builder CSS in scraped descriptions**: Some manufacturer sites (Rigid Industries) inject `<style data-pb-style>` inside description wrappers. `scrape-products.ts` `.clone()`s + removes those nodes before `.text()`. Cleanup for existing DB: `npx tsx scripts/clean-descriptions.ts`.
 - **Script Prisma imports**: `scripts/*.ts` must `import { prisma } from "../lib/prisma"` — project uses `@prisma/adapter-pg` (PrismaPg) which `new PrismaClient()` does not configure. `new PrismaClient()` fails with "non-empty, valid PrismaClientOptions".
@@ -96,4 +97,8 @@ NEXT_PUBLIC_SITE_URL      # Site URL (http://localhost:3000 for dev)
 WHATSAPP_PHONE            # WhatsApp number for lead gen
 NEXT_PUBLIC_GA_ID         # Google Analytics (optional)
 NEXT_PUBLIC_META_PIXEL_ID # Meta Pixel (optional)
+ADMIN_EMAIL               # Admin login email (optional, defaults to admin@baja.kz)
+ADMIN_PASSWORD            # Admin login password — REQUIRED in production
+ADMIN_JWT_SECRET          # Admin session signing key, 32+ random chars (openssl rand -base64 32) — REQUIRED in production
+REVALIDATE_SECRET         # Legacy fallback for ADMIN_JWT_SECRET
 ```
