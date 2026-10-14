@@ -40,15 +40,19 @@ export function ImageThumbnail({
     return [];
   }, [images, src, alt]);
 
+  const clampedStart = Math.min(startIndex, Math.max(0, gallery.length - 1));
   const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(startIndex);
+  const [activeIndex, setActiveIndex] = useState(clampedStart);
   const [thumbErrored, setThumbErrored] = useState(false);
 
-  // Reset error + active index when input changes
-  useEffect(() => {
+  // Reset error + active index when input changes — adjust state during
+  // render, not in an effect
+  const [prevInput, setPrevInput] = useState({ gallery, startIndex });
+  if (prevInput.gallery !== gallery || prevInput.startIndex !== startIndex) {
+    setPrevInput({ gallery, startIndex });
     setThumbErrored(false);
-    setActiveIndex(Math.min(startIndex, Math.max(0, gallery.length - 1)));
-  }, [gallery, startIndex]);
+    setActiveIndex(clampedStart);
+  }
 
   // Keyboard navigation
   useEffect(() => {

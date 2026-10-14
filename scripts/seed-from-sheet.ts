@@ -10,7 +10,6 @@ import {
   VEHICLE_MODELS,
   CATEGORIES,
   PRODUCT_BRANDS,
-  type CategoryConfig,
 } from "./lib/import-config";
 import type { NormalizedProduct } from "./import-products";
 

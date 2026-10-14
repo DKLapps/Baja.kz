@@ -55,11 +55,18 @@ export function ProductsTable({
     router.push(`/admin/products/${id}/edit`);
   }
 
-  useEffect(() => {
+  // Reset to the server's first page when it sends new data (filters, sort,
+  // router.refresh) — adjust state during render, not in an effect
+  const [prevInitial, setPrevInitial] = useState({ initialProducts, initialHasMore });
+  if (
+    prevInitial.initialProducts !== initialProducts ||
+    prevInitial.initialHasMore !== initialHasMore
+  ) {
+    setPrevInitial({ initialProducts, initialHasMore });
     setProducts(initialProducts);
     setHasMore(initialHasMore);
     setError(null);
-  }, [initialProducts, initialHasMore]);
+  }
 
   const loadMore = useCallback(() => {
     if (!hasMore || isPending) return;
