@@ -36,10 +36,12 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const pathname = usePathname();
 
-  // Close on route change
-  useEffect(() => {
+  // Close on route change — adjust state during render, not in an effect
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
   // Lock body scroll when open
   useEffect(() => {

@@ -12,7 +12,7 @@ import { prisma } from "../lib/prisma";
 
 function clean(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  let text = raw
+  const text = raw
     // Complete CSS rules: `selector{...}` (handle nested braces via non-greedy pass)
     .replace(/[.#*\[][^{}]{0,300}\{[^}]*\}/g, "")
     // Unterminated CSS rules at tail (truncated strings): `selector{...`
