@@ -8,6 +8,8 @@
  *   npx tsx scripts/fix-product-images.ts --no-refetch    # only clean what is in the DB
  *   npx tsx scripts/fix-product-images.ts --apply-report  # write exactly the reviewed
  *                                                         # data/image-report.json (no re-scrape)
+ *   npx tsx scripts/fix-product-images.ts --apply-report --report=scripts/data/x.json --dry
+ *                                                         # count what a reviewed report would write
  *
  * Pass DATABASE_URL=... to target production. Source URLs come from the
  * Google Sheet: run `import-products.ts --step=fetch` and `--step=normalize`
@@ -58,6 +60,8 @@ const BRAND = arg("brand");
 const SOURCE_FILE = arg("source") ?? "data/normalized-products.json";
 const PROBE_CACHE_FILE = "data/image-probe-cache.json";
 const REPORT_FILE = "data/image-report.json";
+/** Reviewed report for --apply-report (e.g. one computed where all manufacturer sites load). */
+const REVIEWED_FILE = arg("report") ?? REPORT_FILE;
 /**
  * Pre-extracted galleries for sites that block scripts (Baja Designs, KC
  * HiLiTES, Bilstein): slug → image URLs. Checked into the repo, so these
@@ -114,8 +118,9 @@ type ProductResult = {
 
 /** Write a previously generated (and reviewed) report — no network access. */
 async function applyReport() {
-  if (!existsSync(REPORT_FILE)) throw new Error(`${REPORT_FILE} not found — run a dry run first.`);
-  const report = JSON.parse(readFileSync(REPORT_FILE, "utf8")) as ProductResult[];
+  if (!existsSync(REVIEWED_FILE)) throw new Error(`${REVIEWED_FILE} not found — run a dry run first.`);
+  const dry = args.includes("--dry");
+  const report = JSON.parse(readFileSync(REVIEWED_FILE, "utf8")) as Pick<ProductResult, "slug" | "before" | "after" | "changed">[];
   let written = 0;
   let skipped = 0;
   for (const r of report.filter((x) => x.changed)) {
@@ -133,10 +138,12 @@ async function applyReport() {
       skipped++;
       continue;
     }
-    await writeImages(product, r.after);
+    if (!dry) await writeImages(product, r.after);
     written++;
   }
-  console.log(`Applied ${written} products from ${REPORT_FILE}; skipped ${skipped} changed since the report.`);
+  console.log(
+    `${dry ? "Would apply" : "Applied"} ${written} products from ${REVIEWED_FILE}; skipped ${skipped} changed since the report.`
+  );
   await prisma.$disconnect();
 }
 

@@ -45,7 +45,7 @@ npx tsx scripts/fix-product-content.ts --apply # Fix old shippingNotes, clear au
 npx tsx scripts/apply-descriptions-ru.ts --apply # Reviewed RU descriptions (scripts/data/descriptions-ru.json); fields already in Russian are kept
 ```
 
-**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact.
+**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `images-reviewed`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact. Some manufacturer sites (Rigid) block GitHub runner IPs, so `images` can call working photos "broken" — check its report; `images-reviewed` instead writes `scripts/data/image-report-prod.json` (a report computed elsewhere: seed a local DB with the CI report's `before` lists, run the dry run, trim to changed products) via `--apply-report --report=…`, skipping products changed since. Dispatch one run at a time — a second queued run cancels the pending one.
 
 ## Stack
 

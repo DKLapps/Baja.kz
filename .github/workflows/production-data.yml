@@ -3,6 +3,14 @@
 # Needs the repository secret DATABASE_URL (Supabase session pooler URL);
 # FIRECRAWL_API_KEY is optional (fix-product-images fallback for 403 sites).
 # Leave "apply" unticked for a dry run — every script only reports then.
+# One run at a time: a second dispatch while one is queued replaces (cancels)
+# the queued one — wait for a run to finish before starting the next.
+#
+# images          re-checks every photo from this runner. Some manufacturer
+#                 sites (Rigid) block GitHub's IPs, so working photos can be
+#                 reported "broken" — review the report before ticking apply.
+# images-reviewed writes scripts/data/image-report-prod.json, a report computed
+#                 where those sites load; products changed since are skipped.
 name: Production data
 
 on:
@@ -18,6 +26,7 @@ on:
           - blog
           - descriptions
           - images
+          - images-reviewed
       apply:
         description: Write to the database (unticked = dry run)
         type: boolean
@@ -76,6 +85,10 @@ jobs:
       - name: Product images
         if: inputs.task == 'all' || inputs.task == 'images'
         run: npx tsx scripts/fix-product-images.ts $APPLY_FLAG
+
+      - name: Product images (reviewed report)
+        if: inputs.task == 'images-reviewed'
+        run: npx tsx scripts/fix-product-images.ts --apply-report --report=scripts/data/image-report-prod.json ${{ inputs.apply && ' ' || '--dry' }}
 
       - name: Image report → job summary
         if: always() && (inputs.task == 'all' || inputs.task == 'images')
