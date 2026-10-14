@@ -32,10 +32,17 @@ export const metadata: Metadata = {
     type: "website",
     images: [DEFAULT_OG_IMAGE],
   },
-  // Search Console / Yandex.Webmaster ownership tokens (optional env vars)
+  // Search Console / Yandex.Webmaster ownership tokens (optional env vars).
+  // Rendered on the server, so no NEXT_PUBLIC_ prefix is needed; the other
+  // names are what production / older docs used.
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
-    yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION || undefined,
+    google:
+      process.env.GOOGLE_SITE_VERIFICATION ||
+      process.env.NEXT_GOOGLE_SITE_VERIFICATION ||
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      undefined,
+    yandex:
+      process.env.YANDEX_VERIFICATION || process.env.NEXT_PUBLIC_YANDEX_VERIFICATION || undefined,
   },
 };
 

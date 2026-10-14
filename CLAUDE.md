@@ -120,8 +120,8 @@ NEXT_PUBLIC_SITE_URL      # Site URL (http://localhost:3000 for dev)
 WHATSAPP_PHONE            # WhatsApp number for lead gen
 NEXT_PUBLIC_GA_ID         # Google Analytics (optional)
 NEXT_PUBLIC_META_PIXEL_ID # Meta Pixel (optional)
-NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION  # Search Console token (optional)
-NEXT_PUBLIC_YANDEX_VERIFICATION       # Yandex.Webmaster token (optional)
+GOOGLE_SITE_VERIFICATION  # Search Console HTML-tag token (optional; NEXT_GOOGLE_SITE_VERIFICATION — the name set on Vercel — and NEXT_PUBLIC_… also read)
+YANDEX_VERIFICATION       # Yandex.Webmaster token (optional; NEXT_PUBLIC_YANDEX_VERIFICATION also read)
 FIRECRAWL_API_KEY         # fix-product-images.ts fallback for 403 sites (optional)
 # Vercel Speed Insights (<SpeedInsights/> in app/layout.tsx) needs no env var — enable it in the Vercel project
 ADMIN_EMAIL               # Admin login email (optional, defaults to admin@baja.kz)
