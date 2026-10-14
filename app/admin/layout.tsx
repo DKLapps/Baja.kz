@@ -35,10 +35,12 @@ export default function AdminLayout({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Close on route change
-  useEffect(() => {
+  // Close on route change — adjust state during render, not in an effect
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setMobileOpen(false);
-  }, [pathname]);
+  }
 
   // Close on Escape, prevent body scroll when open
   useEffect(() => {

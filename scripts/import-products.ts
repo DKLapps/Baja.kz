@@ -60,7 +60,6 @@ const RAW_CSV_FILE = `${DATA_DIR}/raw-sheet.csv`;
 const PARSED_ROWS_FILE = `${DATA_DIR}/parsed-rows.json`;
 const NORMALIZED_FILE = `${DATA_DIR}/normalized-products.json`;
 const SCRAPED_FILE = `${DATA_DIR}/scraped-products.json`;
-const FINAL_FILE = `${DATA_DIR}/final-products.json`;
 
 // ─── Step 1: Fetch CSV ──────────────────────────────────────────────────────
 

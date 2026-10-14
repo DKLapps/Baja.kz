@@ -21,6 +21,8 @@ export function MetaPixel() {
         `}
       </Script>
       <noscript>
+        {/* Tracking pixel, not content — next/image doesn't apply */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           height="1"
           width="1"
