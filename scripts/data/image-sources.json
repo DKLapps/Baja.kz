@@ -599,5 +599,432 @@
   ],
   "method": "listing→og-image",
   "page": "https://offroad.bilstein.com/en-us/products/bilstein-b8-terrasport/"
+ },
+ "kc-hilites-2-c-series-c2-led-2-light-backup-system": {
+  "images": [
+   "/images/products/kc/kc-519-1.webp",
+   "/images/products/kc/kc-519-2.webp",
+   "/images/products/kc/kc-519-3.webp",
+   "/images/products/kc/kc-519-4.webp",
+   "/images/products/kc/kc-519-5.webp",
+   "/images/products/kc/kc-519-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-519-c2-led-backup-flood-system"
+ },
+ "kc-hilites-2-c-series-c2-led-2-light-system-floodwork": {
+  "images": [
+   "/images/products/kc/kc-328-1.webp",
+   "/images/products/kc/kc-328-2.webp",
+   "/images/products/kc/kc-328-3.webp",
+   "/images/products/kc/kc-328-4.webp",
+   "/images/products/kc/kc-328-5.webp",
+   "/images/products/kc/kc-328-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-328-c2-led-flood-beam"
+ },
+ "kc-hilites-cyclone-v2-add-on-kit-2": {
+  "images": [
+   "/images/products/kc/kc-6331-1.webp",
+   "/images/products/kc/kc-6331-2.webp",
+   "/images/products/kc/kc-6331-3.webp",
+   "/images/products/kc/kc-6331-4.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-6331-two-light-add-on-cyclone-v2-kit-clear-2-5-meters-long"
+ },
+ "kc-hilites-cyclone-v2-led-2-light-under-hood-kit": {
+  "images": [
+   "/images/products/kc/kc-355-1.webp",
+   "/images/products/kc/kc-355-2.webp",
+   "/images/products/kc/kc-355-3.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-355-under-hood-cyclone-led-light-kit"
+ },
+ "kc-hilites-cyclone-v2-led-rock-light-kit-6-light": {
+  "images": [
+   "/images/products/kc/kc-91040-1.webp",
+   "/images/products/kc/kc-91040-2.webp",
+   "/images/products/kc/kc-91040-3.webp",
+   "/images/products/kc/kc-91040-4.webp",
+   "/images/products/kc/kc-91040-5.webp",
+   "/images/products/kc/kc-91040-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-91040-cyclone-v2-led-rock-light-6-light-system-clear-5w-flood-beam"
+ },
+ "kc-hilites-cyclone-v2-led-rock-light-kit-6-light-amber": {
+  "images": [
+   "/images/products/kc/kc-91041-1.webp",
+   "/images/products/kc/kc-91041-2.webp",
+   "/images/products/kc/kc-91041-3.webp",
+   "/images/products/kc/kc-91041-4.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-91041-cyclone-v2-led-rock-light-6-light-system-amber-5w-flood-beam"
+ },
+ "kc-hilites-cyclone-v2-snap-on-lens": {
+  "images": [
+   "/images/products/kc/kc-4400-1.webp",
+   "/images/products/kc/kc-4400-2.webp",
+   "/images/products/kc/kc-4400-3.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-4400-cyclone-v2-led-replacement-lens-clear-single"
+ },
+ "kc-hilites-flex-era-1-2-light-master-led-kit-pair": {
+  "images": [
+   "/images/products/kc/kc-265-1.webp",
+   "/images/products/kc/kc-265-2.webp",
+   "/images/products/kc/kc-265-3.webp",
+   "/images/products/kc/kc-265-4.webp",
+   "/images/products/kc/kc-265-5.webp",
+   "/images/products/kc/kc-265-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-265-flex-era-1-2-light-master-kit"
+ },
+ "kc-hilites-flex-era-1-amber-shield": {
+  "images": [
+   "/images/products/kc/kc-5330-1.webp",
+   "/images/products/kc/kc-5330-2.webp",
+   "/images/products/kc/kc-5330-3.webp",
+   "/images/products/kc/kc-5330-4.webp",
+   "/images/products/kc/kc-5330-5.webp",
+   "/images/products/kc/kc-5330-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5330-flex-era-1-light-shield-hard-cover-amber"
+ },
+ "kc-hilites-flex-era-1-single-master-led-kit": {
+  "images": [
+   "/images/products/kc/kc-1265-1.webp",
+   "/images/products/kc/kc-1265-2.webp",
+   "/images/products/kc/kc-1265-3.webp",
+   "/images/products/kc/kc-1265-4.webp",
+   "/images/products/kc/kc-1265-5.webp",
+   "/images/products/kc/kc-1265-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-1265-flex-era-1-single-light-master-kit"
+ },
+ "kc-hilites-flex-era-3-2-light-master-led-kit-pair": {
+  "images": [
+   "/images/products/kc/kc-288-1.webp",
+   "/images/products/kc/kc-288-2.webp",
+   "/images/products/kc/kc-288-3.webp",
+   "/images/products/kc/kc-288-4.webp",
+   "/images/products/kc/kc-288-5.webp",
+   "/images/products/kc/kc-288-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.autopartstoys.com/products/kc-hilites-flex-era-3-2-light-master-led-light-pod-kit-0288"
+ },
+ "kc-hilites-flex-era-3-amber-shield": {
+  "images": [
+   "/images/products/kc/kc-5320-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5320-flex-era-3-light-shield-hard-cover-amber"
+ },
+ "kc-hilites-flex-era-3-combo-beam-replacement-lens": {
+  "images": [
+   "/images/products/kc/kc-4256-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-4256-flex-era-3-lens-replacement-clear-combo-beam"
+ },
+ "kc-hilites-flex-era-3-dual-mode-sae-fog-2-light-master-kit": {
+  "images": [
+   "/images/products/kc/kc-284-1.webp",
+   "/images/products/kc/kc-284-2.webp",
+   "/images/products/kc/kc-284-3.webp",
+   "/images/products/kc/kc-284-4.webp",
+   "/images/products/kc/kc-284-5.webp",
+   "/images/products/kc/kc-284-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-284-kc-flex-era-3-dual-mode-sae-fog-lights-2-light-master-kit"
+ },
+ "kc-hilites-flex-era-3-single-master-led-kit": {
+  "images": [
+   "/images/products/kc/kc-1288-1.webp",
+   "/images/products/kc/kc-1288-2.webp",
+   "/images/products/kc/kc-1288-3.webp",
+   "/images/products/kc/kc-1288-4.webp",
+   "/images/products/kc/kc-1288-5.webp",
+   "/images/products/kc/kc-1288-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.autopartstoys.com/products/kc-hilites-flex-era-3-single-master-led-light-pod-kit-1288"
+ },
+ "kc-hilites-flex-era-4-2-light-master-led-kit-pair": {
+  "images": [
+   "/images/products/kc/kc-289-1.webp",
+   "/images/products/kc/kc-289-2.webp",
+   "/images/products/kc/kc-289-3.webp",
+   "/images/products/kc/kc-289-4.webp",
+   "/images/products/kc/kc-289-5.webp",
+   "/images/products/kc/kc-289-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-289-kc-flex-era-4-led-5in-2-light-system-master-kit"
+ },
+ "kc-hilites-flex-era-4-amber-shield": {
+  "images": [
+   "/images/products/kc/kc-5327-1.webp",
+   "/images/products/kc/kc-5327-2.webp",
+   "/images/products/kc/kc-5327-3.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5327-flex-era-4-light-shield-hard-cover-amber"
+ },
+ "kc-hilites-flex-era-4-performance-yellow-combo-beam-lens": {
+  "images": [
+   "/images/products/kc/kc-4270-1.webp",
+   "/images/products/kc/kc-4270-2.webp",
+   "/images/products/kc/kc-4270-3.webp",
+   "/images/products/kc/kc-4270-4.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-4270-kc-lens-flex-era-4-combo-performance-yellow"
+ },
+ "kc-hilites-flex-era-4-single-master-led-kit": {
+  "images": [
+   "/images/products/kc/kc-1289-1.webp",
+   "/images/products/kc/kc-1289-2.webp",
+   "/images/products/kc/kc-1289-3.webp",
+   "/images/products/kc/kc-1289-4.webp",
+   "/images/products/kc/kc-1289-5.webp",
+   "/images/products/kc/kc-1289-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-1289-kc-flex-era-4-led-5in-master-kit-1-light-universal"
+ },
+ "kc-hilites-flex-era-bar-amber-shield-snap-on": {
+  "images": [
+   "/images/products/kc/kc-5333-1.webp",
+   "/images/products/kc/kc-5333-2.webp",
+   "/images/products/kc/kc-5333-3.webp",
+   "/images/products/kc/kc-5333-4.webp",
+   "/images/products/kc/kc-5333-5.webp",
+   "/images/products/kc/kc-5333-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-5333-kc-shield-flex-era-led-bar-10in-amber-ea"
+ },
+ "kc-hilites-flex-era-led-light-bar-10-master-kit": {
+  "images": [
+   "/images/products/kc/kc-291-1.webp",
+   "/images/products/kc/kc-291-2.webp",
+   "/images/products/kc/kc-291-3.webp",
+   "/images/products/kc/kc-291-4.webp",
+   "/images/products/kc/kc-291-5.webp",
+   "/images/products/kc/kc-291-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-291-flex-era-led-light-bar-10-inch-master-kit"
+ },
+ "kc-hilites-gravity-pro6-led-single-pair-pack-system-saeece-driving": {
+  "images": [
+   "/images/products/kc/kc-91303-1.webp",
+   "/images/products/kc/kc-91303-2.webp",
+   "/images/products/kc/kc-91303-3.webp",
+   "/images/products/kc/kc-91303-4.webp",
+   "/images/products/kc/kc-91303-5.webp",
+   "/images/products/kc/kc-91303-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-91303-led-driving-light"
+ },
+ "kc-hilites-gravity-pro6-led-single-single-light-driving": {
+  "images": [
+   "/images/products/kc/kc-91302-1.webp",
+   "/images/products/kc/kc-91302-2.webp",
+   "/images/products/kc/kc-91302-3.webp",
+   "/images/products/kc/kc-91302-4.webp",
+   "/images/products/kc/kc-91302-5.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-91302-led-driving-light"
+ },
+ "kc-hilites-gravity-pro6-led-single-single-light-spot": {
+  "images": [
+   "/images/products/kc/kc-91300-1.webp",
+   "/images/products/kc/kc-91300-2.webp",
+   "/images/products/kc/kc-91300-3.webp",
+   "/images/products/kc/kc-91303-5.webp",
+   "/images/products/kc/kc-91300-4.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-91300-gravity-led-single-mount"
+ },
+ "kc-hilites-gravity-pro6-optical-insert-single-spot-beam": {
+  "images": [
+   "/images/products/kc/kc-89053a-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-89053a-gravity-led-pro6-optical-insert-single-spot-beam"
+ },
+ "kc-hilites-gravity-titan-led-2-light-system-pair": {
+  "images": [
+   "/images/products/kc/kc-91401-1.webp",
+   "/images/products/kc/kc-91401-2.webp",
+   "/images/products/kc/kc-91401-3.webp",
+   "/images/products/kc/kc-91401-4.webp",
+   "/images/products/kc/kc-91401-5.webp",
+   "/images/products/kc/kc-91401-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-91401-gravity-r-titan-tm-6-led-pair-pack-spot-beam"
+ },
+ "kc-hilites-gravity-titan-led-light-bar-modular": {
+  "images": [
+   "/images/products/kc/kc-91413-1.webp",
+   "/images/products/kc/kc-91413-2.webp",
+   "/images/products/kc/kc-91413-3.webp",
+   "/images/products/kc/kc-91413-4.webp",
+   "/images/products/kc/kc-91413-5.webp",
+   "/images/products/kc/kc-91413-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.autopartstoys.com/products/kc-hilites-20-3-light-gravity-titan-led-light-bar-91413"
+ },
+ "kc-hilites-gravity-titan-led-single-light": {
+  "images": [
+   "/images/products/kc/kc-91400-1.webp",
+   "/images/products/kc/kc-91400-2.webp",
+   "/images/products/kc/kc-91400-3.webp",
+   "/images/products/kc/kc-91400-4.webp",
+   "/images/products/kc/kc-91400-5.webp",
+   "/images/products/kc/kc-91400-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.tri-statecustoms.com/kc-hilites-91400-gravity-r-titan-tm-6-led-single-light-spot-beam"
+ },
+ "kc-hilites-gravity-titan-pro6-6-amber-shield": {
+  "images": [
+   "/images/products/kc/kc-5112-1.webp",
+   "/images/products/kc/kc-5112-2.webp",
+   "/images/products/kc/kc-5112-3.webp",
+   "/images/products/kc/kc-5112-4.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5112-6-pro6-gravity-led-light-shield-amber"
+ },
+ "kc-hilites-gravity-titan-pro6-6-amber-shield-2": {
+  "images": [
+   "/images/products/kc/kc-5112-1.webp",
+   "/images/products/kc/kc-5112-2.webp",
+   "/images/products/kc/kc-5112-3.webp",
+   "/images/products/kc/kc-5112-4.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5112-6-pro6-gravity-led-light-shield-amber"
+ },
+ "kc-hilites-gravity-titan-pro6-6-clear-shield": {
+  "images": [
+   "/images/products/kc/kc-5118-1.webp",
+   "/images/products/kc/kc-5118-2.webp",
+   "/images/products/kc/kc-5118-3.webp",
+   "/images/products/kc/kc-5118-4.webp",
+   "/images/products/kc/kc-5118-5.webp",
+   "/images/products/kc/kc-5118-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5118-6-pro6-gravity-led-light-shield-clear"
+ },
+ "kc-hilites-gravity-titan-pro6-6-smiley-face-cover": {
+  "images": [
+   "/images/products/kc/kc-5114-1.webp",
+   "/images/products/kc/kc-5114-2.webp",
+   "/images/products/kc/kc-5114-3.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5114-6-pro6-gravity-light-cover-smiley-face-yellow-black-kc-logo"
+ },
+ "kc-hilites-light-lock-security-nut-set-m10-15": {
+  "images": [
+   "/images/products/kc/kc-7223-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-7223-kc-lkz-m10-1-5-light-lock-security-nut-set"
+ },
+ "kc-hilites-light-lock-security-nut-set-m10-15-2": {
+  "images": [
+   "/images/products/kc/kc-7223-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-7223-kc-lkz-m10-1-5-light-lock-security-nut-set"
+ },
+ "kc-hilites-light-lock-security-nut-set-m10-15-3": {
+  "images": [
+   "/images/products/kc/kc-7223-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-7223-kc-lkz-m10-1-5-light-lock-security-nut-set"
+ },
+ "kc-hilites-light-lock-security-nut-set-m10-15-4": {
+  "images": [
+   "/images/products/kc/kc-7223-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-7223-kc-lkz-m10-1-5-light-lock-security-nut-set"
+ },
+ "kc-hilites-light-lock-security-nut-set-m10-15-5": {
+  "images": [
+   "/images/products/kc/kc-7223-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-7223-kc-lkz-m10-1-5-light-lock-security-nut-set"
+ },
+ "kc-hilites-light-lock-security-nut-set-m8-125": {
+  "images": [
+   "/images/products/kc/kc-7222-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-7222-kc-lkz-m8-1-25-light-lock-security-nut-set"
+ },
+ "kc-hilites-light-lock-security-nut-set-m8-125-2": {
+  "images": [
+   "/images/products/kc/kc-7222-1.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-7222-kc-lkz-m8-1-25-light-lock-security-nut-set"
+ },
+ "kc-hilites-slimlite-6-led-master-kit-pair": {
+  "images": [
+   "/images/products/kc/kc-106-1.webp",
+   "/images/products/kc/kc-106-2.webp",
+   "/images/products/kc/kc-106-3.webp",
+   "/images/products/kc/kc-106-4.webp",
+   "/images/products/kc/kc-106-5.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://www.autopartstoys.com/products/kc-hilites-slimlite-6-led-master-light-kit-pair-106"
+ },
+ "kc-hilites-slimlite-6-light-covers-shields": {
+  "images": [
+   "/images/products/kc/kc-5104-1.webp",
+   "/images/products/kc/kc-5104-2.webp",
+   "/images/products/kc/kc-5104-3.webp",
+   "/images/products/kc/kc-5104-4.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://toysfortrucks.com/kc-hilites-5104-6-slimlite-led-light-shield-amber"
+ },
+ "kc-hilites-slimlite-8-led-master-kit-pair": {
+  "images": [
+   "/images/products/kc/kc-108-1.webp",
+   "/images/products/kc/kc-108-2.webp",
+   "/images/products/kc/kc-108-3.webp",
+   "/images/products/kc/kc-108-4.webp",
+   "/images/products/kc/kc-108-5.webp",
+   "/images/products/kc/kc-108-6.webp"
+  ],
+  "method": "self-hosted",
+  "page": "https://overlandjunction.com/products/kc-hilites-slimlite%C2%AE-8-led-master-kit-pair"
  }
 }
