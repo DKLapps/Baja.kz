@@ -5,6 +5,7 @@ import { DEFAULT_OG_IMAGE } from "@/lib/metadata";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { LeadTracking } from "@/components/analytics/lead-tracking";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -50,6 +51,8 @@ export default function RootLayout({
         <MetaPixel />
         {(process.env.NEXT_PUBLIC_GA_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID) && <LeadTracking />}
         {children}
+        {/* Real-user Core Web Vitals; enable "Speed Insights" in the Vercel project */}
+        <SpeedInsights />
       </body>
     </html>
   );

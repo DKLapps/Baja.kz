@@ -5,6 +5,8 @@ import { absoluteUrl, cleanTitle } from "@/lib/metadata";
 import { formatYearRange } from "@/lib/product-text";
 import { getModels, getModelBySlug, getModelWithProducts, getModelCategories } from "@/server/queries/models";
 import { JsonLd, createBreadcrumbJsonLd } from "@/components/seo/json-ld";
+import { LandingContent } from "@/components/blocks/landing-content";
+import { getModelContent } from "@/lib/model-content";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { ModelHero } from "@/components/blocks/model-hero";
 import { ProductCard } from "@/components/product/product-card";
@@ -50,19 +52,21 @@ export async function generateMetadata({
     `Запчасти и тюнинг для ${model.displayName}: лифт-киты и амортизаторы, LED-свет, защита и аксессуары от FOX, King Shocks, ICON, Baja Designs. Доставка из США по Казахстану, подбор по VIN.`;
   const url = absoluteUrl(`/${model.slug}`);
 
-  // Models without products are thin pages — keep them out of the index
+  // A model without products and without landing copy is a thin page —
+  // keep it out of the index; with copy it is a "подбор под заказ" landing
   let hasProducts = true;
   try {
     hasProducts = (await getModelCategories(modelSlug)).length > 0;
   } catch {
     // DB unavailable — assume indexable
   }
+  const indexable = hasProducts || !!getModelContent(model.slug);
 
   return {
     title,
     description,
     alternates: { canonical: url },
-    robots: hasProducts ? undefined : { index: false, follow: true },
+    robots: indexable ? undefined : { index: false, follow: true },
     openGraph: {
       title,
       description,
@@ -94,7 +98,10 @@ export default async function ModelPage({ params }: ModelPageProps) {
   const products = modelWithProducts?.products ?? [];
   const totalProducts = modelWithProducts?.total ?? 0;
   const firstCategorySlug = categories[0]?.slug;
-  const intro = model.longDescription ?? model.shortDescription;
+  // Landing copy ships with the code (lib/model-content.ts); an admin-written
+  // longDescription still wins for the lead paragraph
+  const content = getModelContent(model.slug);
+  const intro = model.longDescription ?? content?.intro[0] ?? model.shortDescription;
 
   return (
     <>
@@ -184,6 +191,16 @@ export default async function ModelPage({ params }: ModelPageProps) {
             </div>
           </div>
         </section>
+      )}
+
+      {content && (
+        <LandingContent
+          title={`Тюнинг ${model.displayName}: что ставят чаще всего`}
+          paragraphs={content.intro.slice(1)}
+          itemsTitle="Популярные доработки"
+          items={content.upgrades}
+          faq={content.faq}
+        />
       )}
 
       {/* CTA */}

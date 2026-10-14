@@ -23,7 +23,13 @@ npx tsx scripts/fix-product-images.ts                 # Dry run: audit photos �
 npx tsx scripts/fix-product-images.ts --apply         # Replace with manufacturer gallery, drop junk/dupes/low-res
 ```
 
-Always run `fix-product-images.ts` after an import. It needs `data/normalized-products.json` (steps fetch + normalize) for source URLs. `FIRECRAWL_API_KEY` lets it reach sites that answer 403 (Baja Designs, KC HiLiTES, Bilstein).
+Always run `fix-product-images.ts` after an import. It needs `data/normalized-products.json` (steps fetch + normalize) for source URLs. Galleries of sites that block scripts (Baja Designs, Bilstein) are pre-extracted in `scripts/data/image-sources.json` (slug → URLs) and used first. KC HiLiTES blocks even image downloads (Cloudflare 403) — its photos can't be hotlinked, only uploaded to our own storage.
+
+```bash
+npx tsx scripts/sync-blog-posts.ts --apply    # Load content/blog/*.md into BlogPost (skips existing slugs; --update overwrites)
+```
+
+Blog posts with a future `publishedAt` stay hidden until that date (`visiblePostsWhere()` in `server/queries/blog.ts`).
 
 Set `DATABASE_URL` env var to target production (Supabase) instead of local DB.
 
@@ -62,6 +68,7 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 - **Product data source**: Google Sheets spreadsheet, imported via `scripts/import-products.ts`
 - **SEO**: Russian content, geo-targeted to Kazakhstan/Almaty. Canonical host is `https://www.baja.kz` (`NEXT_PUBLIC_SITE_URL`). Every public page sets `alternates.canonical`. Titles go through the root template `%s | Baja` — never append the brand yourself (`cleanTitle()` in `lib/metadata.ts`). Product title/description/H1 come from `lib/product-text.ts` (adds vehicle to generic names like "2.5 Front Coilover"). JSON-LD: Product (only with a price), BreadcrumbList, Organization/WebSite on home — always via `<JsonLd>` (escapes `<`).
 - **Catalog indexing**: `/catalog` and single-category `?category=x` are indexable; `?model=x` → canonical `/{model}`, `?brand=x` → `/brand/x`; search and multi-select are `noindex,follow`. "Показать ещё" is a real `<a href="?page=N">` so every product is reachable by crawlers.
+- **Landing copy**: model/brand/category SEO texts + FAQ live in code — `lib/model-content.ts`, `lib/brand-content.ts` (`BRAND_COPY`), `lib/category-content.ts` — rendered by `components/blocks/landing-content.tsx` (with FAQPage JSON-LD). Write facts only: no prices, stock, installation or dealer claims. A model with copy is indexable even without products.
 - **Sitemap**: `app/sitemap.ts` must only list URLs that return 200 — routes are `/{model}`, `/{model}/{category}` (only pairs with products), `/product/{slug}`, `/brand/{slug}`. Old `/models/*` and `/catalog/{slug}` 308-redirect (next.config.ts).
 - **Catalog filtering**: Multi-select via comma-separated URL params (`?category=suspension,lighting&model=toyota-tacoma,ford-bronco`). Smart filters disable options with 0 results (`getAvailableFilters`).
 - **Full-text search**: Searches across name, SKU, description, brand, category, and attributes. Multi-word AND logic.
@@ -109,4 +116,5 @@ NEXT_PUBLIC_META_PIXEL_ID # Meta Pixel (optional)
 NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION  # Search Console token (optional)
 NEXT_PUBLIC_YANDEX_VERIFICATION       # Yandex.Webmaster token (optional)
 FIRECRAWL_API_KEY         # fix-product-images.ts fallback for 403 sites (optional)
+# Vercel Speed Insights (<SpeedInsights/> in app/layout.tsx) needs no env var — enable it in the Vercel project
 ```

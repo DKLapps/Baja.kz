@@ -8,6 +8,8 @@ import { getCachedProductBrands } from "@/server/queries/brands";
 import { FilterSidebar } from "@/components/catalog/filter-sidebar";
 import { ProductGridInfinite } from "@/components/catalog/product-grid-infinite";
 import { ActiveFilterChips, type ActiveFilter } from "@/components/catalog/active-filter-chips";
+import { LandingContent } from "@/components/blocks/landing-content";
+import { getCategoryContent } from "@/lib/category-content";
 
 type CatalogPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -173,6 +175,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     heading = `${activeCategories.map((c) => c.name).join(", ")}`;
   }
 
+  // Category landing copy only on the indexable listing (one category, page 1)
+  const categoryCopy =
+    activeCategories.length === 1 && !modelSlugs.length && !brandSlugs.length && !search && page === 1
+      ? getCategoryContent(activeCategories[0].slug)
+      : null;
+
   // getCachedCatalog already converts Decimal price to a number
   const initialProducts = result.products;
 
@@ -247,6 +255,16 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </div>
         </div>
       </div>
+
+      {categoryCopy && (
+        <div className="mt-12">
+          <LandingContent
+            title={`${activeCategories[0].name}: как выбрать`}
+            paragraphs={categoryCopy.intro}
+            faq={categoryCopy.faq}
+          />
+        </div>
+      )}
     </section>
   );
 }

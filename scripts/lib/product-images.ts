@@ -127,6 +127,15 @@ export function upgradeShopifySize(url: string): string {
   return u.toString();
 }
 
+/**
+ * BigCommerce CDN (Baja Designs) serves resized copies like
+ * …__123.1280.1280__456.386.513.jpg; ask for the 1280 px rendition instead.
+ */
+export function upgradeBigCommerceSize(url: string): string {
+  if (!/cdn\d*\.bigcommerce\.com/.test(url)) return url;
+  return url.replace(/(__\d+\.\d+)\.\d+\.\d+(\.(?:jpe?g|png|webp))/i, "$1.1280.1280$2");
+}
+
 // ─── Name matching (listing / search pages) ─────────────────────────────────
 
 function tokens(text: string): string[] {
@@ -157,6 +166,7 @@ const OPTIONAL = new Set([
 const DISTINCT = new Set([
   "infrared", "ir", "adapt", "radiance", "midnight", "rgbw", "rgb", "amber", "elite", "pro",
   "xl", "mini", "max", "sport", "exp", "cdcv", "cdxs", "billet", "tubular", "bypass",
+  "clear", "yellow",
 ]);
 
 /**
@@ -211,28 +221,71 @@ export function pickBestMatch<T>(candidates: { item: T; score: number }[]): T | 
 
 // ─── Extractors ─────────────────────────────────────────────────────────────
 
-function jsonLdProductImages($: cheerio.CheerioAPI): string[] {
+type JsonLdNode = Record<string, unknown>;
+
+function imageList(img: unknown): string[] {
+  const list = Array.isArray(img) ? img : img ? [img] : [];
+  return list
+    .map((i) => (typeof i === "string" ? i : ((i as { url?: string; contentUrl?: string })?.url ?? (i as { contentUrl?: string })?.contentUrl)))
+    .filter((x): x is string => !!x);
+}
+
+const isProductType = (type: unknown) =>
+  (typeof type === "string" && type.includes("Product")) ||
+  (Array.isArray(type) && type.some((t) => typeof t === "string" && t.includes("Product")));
+
+/**
+ * A ProductGroup (Baja Designs) lists every variant — clear and amber lenses,
+ * pair and single. Pick the variant this product is: by SKU digits (sheet
+ * "567803" ↔ site "49-7803-2") and by name, where a candidate-only word like
+ * "Amber" disqualifies it.
+ */
+function pickVariant(variants: JsonLdNode[], product: { name: string; sku?: string | null }): JsonLdNode | null {
+  const skuTail = product.sku?.replace(/\D/g, "").slice(-4);
+  const scored = variants.map((v) => {
+    const vSku = String(v.sku ?? v.mpn ?? "");
+    const skuHit = !!skuTail && skuTail.length === 4 && vSku.replace(/\D/g, "").includes(skuTail);
+    const nameScore = nameMatchScore(product.name, String(v.name ?? ""));
+    return { item: v, score: nameScore === 0 ? 0 : nameScore + (skuHit ? 1 : 0) };
+  });
+  const top = scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+  if (!top.length) return null;
+  // Same product code with/without harness ("49-7803-2" / "49-7803-2NH") — same photos
+  const code = (v: JsonLdNode) => String(v.sku ?? "").replace(/-\d*[A-Z]*$/i, "");
+  const tied = top.filter((x) => top[0].score - x.score < 0.0005);
+  if (tied.length > 1 && tied.every((x) => code(x.item) === code(tied[0].item))) return tied[0].item;
+  return pickBestMatch(top);
+}
+
+function jsonLdProductImages($: cheerio.CheerioAPI, product?: { name: string; sku?: string | null }): string[] {
   const out: string[] = [];
   $('script[type="application/ld+json"]').each((_, el) => {
     try {
       const data = JSON.parse($(el).text());
-      const nodes: unknown[] = Array.isArray(data) ? data : data["@graph"] ?? [data];
-      for (const node of nodes as Record<string, unknown>[]) {
-        const type = node?.["@type"];
-        const isProduct = type === "Product" || (Array.isArray(type) && type.includes("Product"));
-        if (!isProduct) continue;
-        const img = node.image;
-        const list = Array.isArray(img) ? img : img ? [img] : [];
-        for (const i of list) {
-          const src = typeof i === "string" ? i : (i as { url?: string; contentUrl?: string })?.url ?? (i as { contentUrl?: string })?.contentUrl;
-          if (src) out.push(src);
+      const nodes: JsonLdNode[] = Array.isArray(data) ? data : data["@graph"] ?? [data];
+      for (const node of nodes) {
+        if (!isProductType(node?.["@type"])) continue;
+        const groupImages = imageList(node.image);
+        const variants = Array.isArray(node.hasVariant) ? (node.hasVariant as JsonLdNode[]) : [];
+        const variant = product && variants.length ? pickVariant(variants, product) : null;
+        if (variant) {
+          // Gallery files carry the variant code: FGXX_49-7803-2-IMG_002…
+          const code = String(variant.sku ?? "").replace(/-\d*[A-Z]*$/i, "");
+          // A variant's own image list repeats the whole group gallery after
+          // its swatch photo — keep the swatch plus files of this variant only
+          const [own, ...rest] = imageList(variant.image);
+          const pool = [...rest, ...groupImages];
+          const related = code.length >= 4 ? pool.filter((u) => u.includes(code)) : [];
+          out.push(...(own ? [own] : []), ...(related.length ? related : groupImages));
+        } else {
+          out.push(...groupImages);
         }
       }
     } catch {
       /* invalid JSON-LD */
     }
   });
-  return out;
+  return [...new Set(out)];
 }
 
 /** Magento product gallery (core "mage/gallery/gallery" or Amasty "amzoomer"). */
@@ -314,15 +367,41 @@ async function shopifySearch(origin: string, name: string): Promise<string | nul
 }
 
 /** On Magento category/series pages, find the link to this product's own page. */
-function findListingProductUrl($: cheerio.CheerioAPI, name: string, baseUrl: string): string | null {
+function findListingProductUrl(
+  $: cheerio.CheerioAPI,
+  name: string,
+  baseUrl: string,
+  allowGenericLinks = false
+): string | null {
   const byHref = new Map<string, number>();
-  $("a.product-item-link, .product-item a[href], .product-item-name a").each((_, el) => {
-    const href = $(el).attr("href");
+  const consider = (href: string | undefined, text: string) => {
     if (!href) return;
-    const abs = new URL(href, baseUrl).href;
-    const score = nameMatchScore(name, $(el).text(), href);
+    const abs = new URL(href, baseUrl).href.split("#")[0].replace(/([^:]\/)\/+/g, "$1");
+    const clean = text.replace(/\$\s?[\d,.]+/g, " ").replace(/\s+/g, " ").trim();
+    const score = nameMatchScore(name, clean, href);
     byHref.set(abs, Math.max(byHref.get(abs) ?? 0, score));
+  };
+  // Magento listings
+  $("a.product-item-link, .product-item a[href], .product-item-name a").each((_, el) => {
+    consider($(el).attr("href"), $(el).text());
   });
+  // Other platforms (WordPress/BigCommerce at Baja Designs): any link to a
+  // product URL on the same site that carries its name as text
+  if (byHref.size === 0 && allowGenericLinks) {
+    const host = new URL(baseUrl).host;
+    $("a[href]").each((_, el) => {
+      const href = $(el).attr("href")!;
+      let u: URL;
+      try {
+        u = new URL(href, baseUrl);
+      } catch {
+        return;
+      }
+      if (u.host !== host || !/\/products?\/[^/?#]+\/?(\d+\/?)?$/.test(u.pathname)) return;
+      const text = $(el).text();
+      if (text.trim().length >= 5) consider(href, text);
+    });
+  }
   return pickBestMatch([...byHref].map(([item, score]) => ({ item, score })));
 }
 
@@ -347,12 +426,16 @@ function findChildProductUrl($: cheerio.CheerioAPI, pageUrl: string): string | n
 }
 
 /** Magento catalog search (by SKU first, then name) → the product page URL. */
-async function magentoSearch(origin: string, product: { name: string; sku?: string | null }): Promise<string | null> {
+async function magentoSearch(
+  origin: string,
+  product: { name: string; sku?: string | null },
+  fetchPage: PageFetcher
+): Promise<string | null> {
   // Sheet SKUs are sometimes placeholders ("уточнить") — only search real ones
   const sku = product.sku && /^[A-Za-z0-9][A-Za-z0-9._-]{2,}$/.test(product.sku) ? product.sku : null;
   const queries = [sku, product.name.replace(/[—–(].*$/, "").trim()].filter(Boolean) as string[];
   for (const q of queries) {
-    const res = await fetchText(`${origin}/catalogsearch/result/?q=${encodeURIComponent(q)}`);
+    const res = await fetchPage(`${origin}/catalogsearch/result/?q=${encodeURIComponent(q)}`);
     if (!res.body) continue;
     const $ = cheerio.load(res.body);
     const found = findListingProductUrl($, product.name, res.finalUrl);
@@ -371,6 +454,17 @@ function isMagento(html: string): boolean {
   return /x-magento-init|Magento_|mage\/cookies/.test(html);
 }
 
+/** Loads a page's HTML. Swappable so blocked sites can be read from a cache. */
+export type PageFetcher = (url: string) => Promise<FetchResult>;
+
+/** Plain fetch, then the Firecrawl API for sites that answer 403. */
+export const defaultPageFetcher: PageFetcher = async (url) => {
+  const page = await fetchText(url);
+  if (page.body || (page.status !== 403 && page.status !== 0)) return page;
+  const html = await fetchViaFirecrawl(url);
+  return html ? { status: 200, body: html, finalUrl: url } : page;
+};
+
 export type Extraction = {
   images: string[];
   /** Which source produced the images — for the report. */
@@ -387,7 +481,8 @@ export type Extraction = {
 export async function extractProductImages(
   sourceUrl: string,
   product: { name: string; sku?: string | null },
-  depth = 0
+  depth = 0,
+  fetchPage: PageFetcher = defaultPageFetcher
 ): Promise<Extraction> {
   const url = toHttps(sourceUrl);
   const u = new URL(url);
@@ -395,14 +490,10 @@ export async function extractProductImages(
 
   // Shopify: /products/<handle> → <handle>.js has exactly the product gallery
   const shopifyHandle = u.pathname.match(/\/products\/([^/?#]+)/)?.[1];
-  let page = await fetchText(url);
-  let html = page.body;
-  if (!html && (page.status === 403 || page.status === 0)) {
-    html = await fetchViaFirecrawl(url);
-    if (html) page = { status: 200, body: html, finalUrl: url };
-  }
+  const page = await fetchPage(url);
+  const html = page.body;
 
-  if (shopifyHandle || (html && isShopify(html)) || page.status === 404) {
+  if ((shopifyHandle && (!html || isShopify(html))) || (html && isShopify(html)) || page.status === 404) {
     if (shopifyHandle) {
       const imgs = await shopifyProductImages(origin, shopifyHandle);
       if (imgs.length) return { images: imgs, method: "shopify-json", pageUrl: url, status: page.status };
@@ -426,24 +517,36 @@ export async function extractProductImages(
   const gallery = magentoGallery($);
   if (gallery.length) return { images: gallery, method: "magento-gallery", pageUrl: url, status: page.status };
 
+  // A page with Product structured data is a product page: its "related
+  // products" links must not be mistaken for a listing
+  const ld = jsonLdProductImages($, product);
+  if (ld.length) {
+    return {
+      images: ld.map((src) => upgradeBigCommerceSize(new URL(src, url).href)),
+      method: "json-ld",
+      pageUrl: url,
+      status: page.status,
+    };
+  }
+
   // Listing/series page → follow the matching product link once
   if (depth === 0) {
-    const productUrl = findListingProductUrl($, product.name, url);
+    const productUrl = findListingProductUrl($, product.name, url, true);
     if (productUrl && productUrl !== url) {
-      const inner = await extractProductImages(productUrl, product, depth + 1);
+      const inner = await extractProductImages(productUrl, product, depth + 1, fetchPage);
       if (inner.images.length) return { ...inner, method: `listing→${inner.method}` };
     }
     // Family page with variant sub-pages → the standard variant
     const child = isMagento(html) ? findChildProductUrl($, url) : null;
     if (child) {
-      const inner = await extractProductImages(child, product, depth + 1);
+      const inner = await extractProductImages(child, product, depth + 1, fetchPage);
       if (inner.images.length) return { ...inner, method: `family→${inner.method}` };
     }
     // Magento category page that is not a product page → catalog search
     if (isMagento(html)) {
-      const found = await magentoSearch(origin, product);
+      const found = await magentoSearch(origin, product, fetchPage);
       if (found && found !== url) {
-        const inner = await extractProductImages(found, product, depth + 1);
+        const inner = await extractProductImages(found, product, depth + 1, fetchPage);
         if (inner.images.length) return { ...inner, method: `search→${inner.method}` };
       }
     }
@@ -454,9 +557,9 @@ export async function extractProductImages(
   }
 
   // Generic product page: structured data first, then og:image
-  const ld = jsonLdProductImages($);
-  const og = $('meta[property="og:image"]').attr("content");
-  const generic = [...ld, ...(og ? [og] : [])].map((src) => new URL(src, url).href);
+  // og:image is often the site logo (Baja Designs) — only a fallback
+  const og = ld.length ? undefined : $('meta[property="og:image"]').attr("content");
+  const generic = [...ld, ...(og ? [og] : [])].map((src) => upgradeBigCommerceSize(new URL(src, url).href));
   return {
     images: generic,
     method: ld.length ? "json-ld" : og ? "og-image" : "none",

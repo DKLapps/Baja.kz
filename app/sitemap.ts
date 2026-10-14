@@ -1,5 +1,7 @@
 import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
+import { visiblePostsWhere } from "@/server/queries/blog";
+import { getModelContent } from "@/lib/model-content";
 import { absoluteUrl } from "@/lib/metadata";
 import { productImageSrc } from "@/lib/images";
 
@@ -35,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const [products, categories, productBrands, modelCategoryPairs, blogPosts] =
+    const [products, categories, productBrands, modelCategoryPairs, blogPosts, models] =
       await Promise.all([
         prisma.product.findMany({
           where: { isPublished: true },
@@ -66,9 +68,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           },
         }),
         prisma.blogPost.findMany({
-          where: { isPublished: true },
+          where: visiblePostsWhere(),
           select: { slug: true, updatedAt: true },
         }),
+        prisma.model.findMany({ where: { isPublished: true }, select: { slug: true } }),
       ]);
 
     const latestProductUpdate = products[0]?.updatedAt ?? now;
@@ -81,6 +84,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const ts = row.product.updatedAt;
       if (!modelLastMod.has(m) || modelLastMod.get(m)! < ts) modelLastMod.set(m, ts);
       if (!comboLastMod.has(key) || comboLastMod.get(key)! < ts) comboLastMod.set(key, ts);
+    }
+
+    // Models without products are indexable landings when they have copy
+    for (const m of models) {
+      if (!modelLastMod.has(m.slug) && getModelContent(m.slug)) modelLastMod.set(m.slug, latestProductUpdate);
     }
 
     const modelEntries: MetadataRoute.Sitemap = [...modelLastMod].map(([slug, lastModified]) => ({

@@ -6,7 +6,8 @@ import { absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/metadata";
 import { getProductBrandBySlug, getProductBrands } from "@/server/queries/brands";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { YouTubeFacade } from "@/components/blocks/youtube-facade";
-import { getBrandVideo, getBrandLogo } from "@/lib/brand-content";
+import { getBrandVideo, getBrandLogo, getBrandCopy } from "@/lib/brand-content";
+import { LandingContent } from "@/components/blocks/landing-content";
 import { ProductCard } from "@/components/product/product-card";
 import { Button } from "@/components/ui/button";
 
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: BrandPageProps): Promise<Meta
   if (!brand) notFound();
   const title = `${brand.name} в Казахстане — купить оригинал с доставкой из США`;
   const description = brand.description
-    ? `${brand.description} ${brand.products.length} товаров ${brand.name} в каталоге, доставка по Казахстану.`
+    ? `${brand.description}. ${brand.products.length} товаров ${brand.name} в каталоге, подбор по модели и доставка по Казахстану.`
     : `Каталог ${brand.name}: ${brand.products.length} товаров. Оригинальная продукция из США с доставкой по Казахстану, подбор под ваш автомобиль.`;
   const url = absoluteUrl(`/brand/${brand.slug}`);
   return {
@@ -62,6 +63,7 @@ export default async function BrandPage({ params }: BrandPageProps) {
 
   const logo = getBrandLogo(slug);
   const video = getBrandVideo(slug);
+  const copy = getBrandCopy(slug);
 
   // Group products by category, preserving insertion order
   const groups = new Map<string, { name: string; products: typeof brand.products }>();
@@ -153,6 +155,15 @@ export default async function BrandPage({ params }: BrandPageProps) {
             Товары этого бренда скоро появятся в каталоге.
           </div>
         </section>
+      )}
+
+      {copy && (
+        <LandingContent
+          title={`О бренде ${brand.name}`}
+          paragraphs={copy.about}
+          itemsTitle="Линейки в каталоге"
+          items={copy.lines.map((l) => ({ title: l.name, text: l.text }))}
+        />
       )}
     </>
   );

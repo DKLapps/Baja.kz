@@ -12,8 +12,11 @@
  * Pass DATABASE_URL=... to target production. Source URLs come from the
  * Google Sheet: run `import-products.ts --step=fetch` and `--step=normalize`
  * first (cheap, no scraping) so data/normalized-products.json exists.
- * Set FIRECRAWL_API_KEY to also reach sites that block scripts (Baja Designs,
- * KC HiLiTES, Bilstein).
+ * Baja Designs and Bilstein pages block scripts; their galleries are
+ * pre-extracted in scripts/data/image-sources.json (used automatically).
+ * FIRECRAWL_API_KEY lets the extractor read such pages live. KC HiLiTES also
+ * blocks image downloads (Cloudflare 403), so its photos cannot be hotlinked
+ * at all — they need to be uploaded to our own storage.
  *
  * Per product:
  *   1. Download every current image; drop broken, junk (logos/badges/banners),
@@ -55,6 +58,13 @@ const BRAND = arg("brand");
 const SOURCE_FILE = arg("source") ?? "data/normalized-products.json";
 const PROBE_CACHE_FILE = "data/image-probe-cache.json";
 const REPORT_FILE = "data/image-report.json";
+/**
+ * Pre-extracted galleries for sites that block scripts (Baja Designs, KC
+ * HiLiTES, Bilstein): slug → image URLs. Checked into the repo, so these
+ * products get photos without a Firecrawl key. Built from manufacturer pages
+ * with the same extractor (scripts/lib/product-images.ts).
+ */
+const CURATED_FILE = arg("curated") ?? "scripts/data/image-sources.json";
 /** An image on more products than this, across different product names, is a site-wide asset. */
 const GENERIC_MIN_PRODUCTS = 6;
 
@@ -159,6 +169,10 @@ async function main() {
     console.warn(`⚠ ${SOURCE_FILE} not found — re-fetch disabled. Run import-products.ts --step=fetch and --step=normalize.`);
   }
 
+  const curated: Record<string, { images: string[]; method: string; page?: string }> = existsSync(CURATED_FILE)
+    ? JSON.parse(readFileSync(CURATED_FILE, "utf8"))
+    : {};
+
   const products = await prisma.product.findMany({
     where: BRAND ? { productBrand: { slug: BRAND } } : undefined,
     select: {
@@ -255,12 +269,17 @@ async function main() {
         let source = before.length ? "cleaned-current" : "none";
         let method: string | undefined;
 
-        if (REFETCH && sourceUrl) {
-          const extraction = await extractProductImages(sourceUrl, product);
+        const curatedEntry = curated[product.slug];
+        const extraction = curatedEntry
+          ? { images: curatedEntry.images, method: `curated:${curatedEntry.method}` }
+          : REFETCH && sourceUrl
+            ? await extractProductImages(sourceUrl, product)
+            : null;
+        if (extraction) {
           method = extraction.method;
           if (extraction.images.length) {
             // og:image / JSON-LD can come from a listing page; galleries cannot
-            const weak = /(^|→)(og-image|json-ld)$/.test(extraction.method);
+            const weak = /(^|→|:)(og-image|json-ld)$/.test(extraction.method);
             const fresh = await clean(extraction.images, weak ? "weak" : "gallery");
             // Prefer the manufacturer's own gallery when it yields anything
             // usable — unless it is low-res only and the cleaned current set is sharp
