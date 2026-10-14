@@ -593,14 +593,23 @@ async function loadImage(url: string): Promise<{ status: number; contentType: st
     if (!existsSync(file)) return { status: 404, contentType: null };
     return { status: 200, contentType: `image/${path.extname(file).slice(1)}`, buf: await readFile(file) };
   }
-  const res = await fetch(toHttps(url), {
-    headers: { "User-Agent": UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
-    redirect: "follow",
-    signal: AbortSignal.timeout(20000),
-  });
-  const contentType = res.headers.get("content-type");
-  if (!res.ok) return { status: res.status, contentType };
-  return { status: res.status, contentType, buf: Buffer.from(await res.arrayBuffer()) };
+  // Rate limits and flaky CDNs would otherwise mark a working photo "broken"
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(toHttps(url), {
+        headers: { "User-Agent": UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(20000),
+      });
+      const contentType = res.headers.get("content-type");
+      if ((res.status === 429 || res.status >= 500) && attempt < 2) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) return { status: res.status, contentType };
+      return { status: res.status, contentType, buf: Buffer.from(await res.arrayBuffer()) };
+    } catch (e) {
+      if (attempt >= 2) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
 }
 
 export async function probeImage(url: string): Promise<ImageProbe> {
