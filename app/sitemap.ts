@@ -5,6 +5,20 @@ import { getModelContent } from "@/lib/model-content";
 import { absoluteUrl } from "@/lib/metadata";
 import { productImageSrc } from "@/lib/images";
 
+/**
+ * Next writes sitemap values into the XML verbatim, so an image URL with a
+ * query string ("?v=1&width=1600") broke the whole file for Google. Escape
+ * it, and make self-hosted photos ("/images/products/…") absolute.
+ */
+function sitemapImageUrl(url: string): string {
+  return absoluteUrl(productImageSrc(url))
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 export const revalidate = 3600;
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -124,7 +138,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: p.updatedAt,
       changeFrequency: "weekly",
       priority: 0.6,
-      ...(p.images.length > 0 && { images: p.images.map((i) => productImageSrc(i.url)) }),
+      ...(p.images.length > 0 && { images: p.images.map((i) => sitemapImageUrl(i.url)) }),
     }));
 
     const blogEntries: MetadataRoute.Sitemap = blogPosts.map((post) => ({
