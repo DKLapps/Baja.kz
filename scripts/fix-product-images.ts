@@ -22,7 +22,9 @@
  *
  * Per product:
  *   1. Download every current image; drop broken, junk (logos/badges/banners),
- *      low-res, renditions of the same file and visual duplicates (dHash).
+ *      low-res, renditions of the same file and visual duplicates (dHash),
+ *      and photos not on a white background (lifestyle shots, beam patterns,
+ *      infographics) — those stay only when the product has nothing on white.
  *   2. Drop "generic" images shared by many unrelated products (site banners).
  *   3. Re-fetch the product's own gallery from the manufacturer with the
  *      strict extractor (scripts/lib/product-images.ts) and run the same checks.
@@ -38,6 +40,7 @@ import { prisma } from "../lib/prisma";
 import { productHeading } from "../lib/product-text";
 import {
   MAX_IMAGES_PER_PRODUCT,
+  MIN_IMAGE_SIDE,
   dedupeProbes,
   extractProductImages,
   hammingDistance,
@@ -82,7 +85,8 @@ const probeInFlight = new Map<string, Promise<ImageProbe>>();
 
 function probe(url: string): Promise<ImageProbe> {
   const cached = probeCache[url];
-  if (cached && Date.now() - cached.at < 7 * 86400_000) return Promise.resolve(cached);
+  // entries cached before background detection existed are probed again
+  if (cached && cached.background !== undefined && Date.now() - cached.at < 7 * 86400_000) return Promise.resolve(cached);
   if (!probeInFlight.has(url)) {
     probeInFlight.set(
       url,
@@ -109,6 +113,7 @@ type ProductResult = {
   removed: ImageNote[];
   source: string; // where the final images came from
   lowresOnly: boolean; // only < MIN_IMAGE_SIDE photos exist — needs a better photo
+  offWhiteOnly: boolean; // no photo on white exists — needs one
   method?: string;
   sourceUrl?: string | null;
   changed: boolean;
@@ -236,28 +241,35 @@ async function main() {
   };
   console.log(`Site-wide images detected: ${genericHashes.length}`);
 
-  /** Run all checks on an ordered URL list. */
+  /**
+   * Run all checks on an ordered URL list. rank: 3 = sharp photos on white,
+   * 2 = low-res only, 1 = nothing on white (sharp off-white shots kept so the
+   * product isn't left without photos), 0 = nothing usable.
+   */
   async function clean(
     urls: string[],
     source: "current" | "gallery" | "weak" = "current"
-  ): Promise<{ kept: ImageProbe[]; removed: ImageNote[]; lowresOnly: boolean }> {
+  ): Promise<{ kept: ImageProbe[]; removed: ImageNote[]; rank: number }> {
     const removed: ImageNote[] = [];
     const probes = await Promise.all([...new Set(urls)].map(probe));
-    const good: ImageProbe[] = [];
-    const lowres: ImageProbe[] = [];
+    const tiers: ImageProbe[][] = [[], [], []]; // ok, lowres, background
     for (const p of probes) {
       const verdict = judgeImage(p);
       const size = p.ok ? `${p.width}×${p.height}` : undefined;
-      if (verdict !== "ok" && verdict !== "lowres") removed.push({ url: p.url, verdict, size });
+      const tier = verdict === "ok" ? 0 : verdict === "lowres" ? 1 : verdict === "background" && Math.min(p.width, p.height) >= MIN_IMAGE_SIDE ? 2 : -1;
+      if (tier < 0) removed.push({ url: p.url, verdict, size });
       else if (isGeneric(p, source)) removed.push({ url: p.url, verdict: "generic", size });
-      else (verdict === "ok" ? good : lowres).push(p);
+      else tiers[tier].push(p);
     }
-    // Low-res photos only when nothing sharp exists (King Shocks hosts 300×200 max)
-    const pool = good.length ? good : lowres;
-    if (good.length) for (const p of lowres) removed.push({ url: p.url, verdict: "lowres", size: `${p.width}×${p.height}` });
-    const { kept, dropped } = dedupeProbes(pool);
+    // Low-res photos only when nothing sharp exists (King Shocks hosts 300×200 max),
+    // photos off white only when nothing on white exists
+    const best = tiers.findIndex((t) => t.length > 0);
+    tiers.forEach((t, i) => {
+      if (best >= 0 && i !== best) for (const p of t) removed.push({ url: p.url, verdict: judgeImage(p), size: `${p.width}×${p.height}` });
+    });
+    const { kept, dropped } = dedupeProbes(best >= 0 ? tiers[best] : []);
     for (const d of dropped) removed.push({ url: d.url, verdict: "duplicate", size: `${d.width}×${d.height}` });
-    return { kept: kept.slice(0, MAX_IMAGES_PER_PRODUCT), removed, lowresOnly: !good.length && kept.length > 0 };
+    return { kept: kept.slice(0, MAX_IMAGES_PER_PRODUCT), removed, rank: best >= 0 ? 3 - best : 0 };
   }
 
   // 3. Per product: clean current, re-fetch from manufacturer, decide
@@ -272,7 +284,7 @@ async function main() {
         const sourceUrl = sourceBySlug.get(product.slug) ?? null;
 
         let after = current.kept;
-        let lowresOnly = current.lowresOnly;
+        let rank = current.rank;
         let source = before.length ? "cleaned-current" : "none";
         let method: string | undefined;
 
@@ -289,11 +301,10 @@ async function main() {
             const weak = /(^|→|:)(og-image|json-ld)$/.test(extraction.method);
             const fresh = await clean(extraction.images, weak ? "weak" : "gallery");
             // Prefer the manufacturer's own gallery when it yields anything
-            // usable — unless it is low-res only and the cleaned current set is sharp
-            const currentIsSharp = current.kept.length > 0 && !current.lowresOnly;
-            if (fresh.kept.length > 0 && !(fresh.lowresOnly && currentIsSharp)) {
+            // usable — unless the cleaned current set is better (sharp, on white)
+            if (fresh.rank > 0 && fresh.rank >= current.rank) {
               after = fresh.kept;
-              lowresOnly = fresh.lowresOnly;
+              rank = fresh.rank;
               source = "manufacturer";
             }
           }
@@ -315,7 +326,8 @@ async function main() {
           source,
           method,
           sourceUrl,
-          lowresOnly: lowresOnly && afterUrls.length > 0,
+          lowresOnly: rank === 2,
+          offWhiteOnly: rank === 1,
           changed: JSON.stringify(before) !== JSON.stringify(afterUrls),
         });
 
@@ -352,10 +364,10 @@ Report: data/image-report.md
 }
 
 function summarize(results: ProductResult[]) {
-  const byBrand: Record<string, { products: number; withPhotoBefore: number; withPhotoAfter: number; imgsBefore: number; imgsAfter: number; fromManufacturer: number; lowresOnly: number }> = {};
+  const byBrand: Record<string, { products: number; withPhotoBefore: number; withPhotoAfter: number; imgsBefore: number; imgsAfter: number; fromManufacturer: number; lowresOnly: number; offWhiteOnly: number }> = {};
   const removedByVerdict: Record<string, number> = {};
   for (const r of results) {
-    const b = (byBrand[r.brand] ??= { products: 0, withPhotoBefore: 0, withPhotoAfter: 0, imgsBefore: 0, imgsAfter: 0, fromManufacturer: 0, lowresOnly: 0 });
+    const b = (byBrand[r.brand] ??= { products: 0, withPhotoBefore: 0, withPhotoAfter: 0, imgsBefore: 0, imgsAfter: 0, fromManufacturer: 0, lowresOnly: 0, offWhiteOnly: 0 });
     b.products++;
     if (r.before.length) b.withPhotoBefore++;
     if (r.after.length) b.withPhotoAfter++;
@@ -363,6 +375,7 @@ function summarize(results: ProductResult[]) {
     b.imgsAfter += r.after.length;
     if (r.source === "manufacturer") b.fromManufacturer++;
     if (r.lowresOnly) b.lowresOnly++;
+    if (r.offWhiteOnly) b.offWhiteOnly++;
     for (const x of r.removed) removedByVerdict[x.verdict] = (removedByVerdict[x.verdict] ?? 0) + 1;
   }
   return {
@@ -388,10 +401,10 @@ function renderReport(results: ProductResult[]): string {
     `- Products changed: ${s.changed}`,
     `- Removed by reason: ${Object.entries(s.removedByVerdict).map(([k, v]) => `${k}: ${v}`).join(", ")}`,
     ``,
-    `| Brand | Products | With photo before | With photo after | Images before | Images after | From manufacturer gallery | Low-res only |`,
-    `|---|---|---|---|---|---|---|---|`,
+    `| Brand | Products | With photo before | With photo after | Images before | Images after | From manufacturer gallery | Low-res only | Not on white |`,
+    `|---|---|---|---|---|---|---|---|---|`,
     ...Object.entries(s.byBrand).map(
-      ([b, v]) => `| ${b} | ${v.products} | ${v.withPhotoBefore} | ${v.withPhotoAfter} | ${v.imgsBefore} | ${v.imgsAfter} | ${v.fromManufacturer} | ${v.lowresOnly} |`
+      ([b, v]) => `| ${b} | ${v.products} | ${v.withPhotoBefore} | ${v.withPhotoAfter} | ${v.imgsBefore} | ${v.imgsAfter} | ${v.fromManufacturer} | ${v.lowresOnly} | ${v.offWhiteOnly} |`
     ),
     ``,
     `## Low-res only (${results.filter((r) => r.lowresOnly).length})`,
@@ -399,6 +412,12 @@ function renderReport(results: ProductResult[]): string {
     `Correct photo, but the manufacturer only hosts < 500 px. Replace with a better shot when possible.`,
     ``,
     ...results.filter((r) => r.lowresOnly).map((r) => `- ${r.brand} — ${r.name} (\`${r.slug}\`): ${r.after[0]}`),
+    ``,
+    `## No photo on white (${results.filter((r) => r.offWhiteOnly).length})`,
+    ``,
+    `Galleries are white-background only; these products keep their off-white shots until a white one is added to scripts/data/image-sources.json.`,
+    ``,
+    ...results.filter((r) => r.offWhiteOnly).map((r) => `- ${r.brand} — ${r.name} (\`${r.slug}\`): ${r.after[0]}`),
     ``,
     `## Products still without photos (${results.filter((r) => !r.after.length).length})`,
     ``,

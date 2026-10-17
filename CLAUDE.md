@@ -20,10 +20,13 @@ npx tsx scripts/import-products.ts --step=normalize   # Normalize to unified for
 npx tsx scripts/import-products.ts --step=scrape      # Scrape images/descriptions from manufacturer sites
 npx tsx scripts/import-products.ts --step=import      # Write to database (DELETES and recreates all products)
 npx tsx scripts/fix-product-images.ts                 # Dry run: audit photos → data/image-report.md
-npx tsx scripts/fix-product-images.ts --apply         # Replace with manufacturer gallery, drop junk/dupes/low-res
+npx tsx scripts/fix-product-images.ts --apply         # Replace with manufacturer gallery, drop junk/dupes/low-res/non-white
+npx tsx scripts/whiten-product-photos.ts --apply      # Grey studio backdrops → white copies (public/images/products/<brand>/w-<hash>.webp)
 ```
 
 Always run `fix-product-images.ts` after an import. It needs `data/normalized-products.json` (steps fetch + normalize) for source URLs. Galleries of sites that block scripts (Baja Designs, Bilstein) are pre-extracted in `scripts/data/image-sources.json` (slug → URLs) and used first. KC HiLiTES blocks even image downloads (Cloudflare 403), so its official photos (KC's dealer feed on `aw1.imgix.net`, via toysfortrucks.com pages) are stored in `public/images/products/kc/` and listed in the same file as site-relative paths — `probeImage` reads those from `public/`.
+
+Galleries are **white-background only**. `imageBackground()` (`scripts/lib/product-images.ts`) classifies each photo as white / studio (plain light-grey backdrop) / scene (lifestyle, installed, beam pattern, infographic, close-up); `judgeImage` drops everything not on white, unless the product has nothing on white at all (then the report lists it under "No photo on white" — add a white shot to `image-sources.json`). Run `whiten-product-photos.ts --apply` before `fix-product-images.ts`: it repaints grey studio backdrops white and swaps the copies into `image-sources.json` (method `whitened`). Files named `w-<12 hex>.webp` are trusted as white — white products (RotopaX water packs) keep their light studio backdrop there, because on pure white they vanish.
 
 ```bash
 npx tsx scripts/sync-blog-posts.ts --apply    # Load content/blog/*.md into BlogPost (skips existing slugs; --update overwrites)
