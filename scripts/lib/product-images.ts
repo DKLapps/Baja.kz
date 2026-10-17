@@ -583,8 +583,66 @@ export type ImageProbe = {
   height: number;
   /** 64-bit difference hash (hex) — near-identical images have close hashes */
   dhash: string | null;
+  /** What is behind the product: see imageBackground() */
+  background?: ImageBackground;
   error?: string;
 };
+
+/**
+ * Galleries show products on white only. "white" = studio shot on white;
+ * "studio" = plain light-grey studio backdrop (fine once whitened, see
+ * scripts/whiten-product-photos.ts); "scene" = lifestyle/installed shot,
+ * beam-pattern photo, infographic or cropped close-up.
+ * Judged from the four corner patches plus a thin border band, so kits and
+ * light bars that touch the edges still count as white.
+ */
+export type ImageBackground = "white" | "studio" | "scene";
+
+export async function imageBackground(buf: Buffer): Promise<ImageBackground> {
+  const { data, info } = await sharp(buf, { failOn: "none" })
+    .flatten({ background: "#ffffff" })
+    .resize(200, 200, { fit: "inside" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const isWhite = (i: number) => {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    return Math.min(r, g, b) >= 238 && Math.max(r, g, b) - Math.min(r, g, b) <= 15;
+  };
+  // thin border band
+  const band = Math.max(2, Math.round(Math.min(w, h) * 0.04));
+  let border = 0, borderWhite = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (y >= band && y < h - band && x >= band && x < w - band) continue;
+      border++;
+      if (isWhite((y * w + x) * 3)) borderWhite++;
+    }
+  }
+  // corner patches
+  const k = Math.max(3, Math.round(Math.min(w, h) * 0.1));
+  const corners = [[0, 0], [w - k, 0], [0, h - k], [w - k, h - k]].map(([x0, y0]) => {
+    let n = 0, white = 0, light = 0, sum = 0;
+    for (let y = y0; y < y0 + k; y++) {
+      for (let x = x0; x < x0 + k; x++) {
+        const i = (y * w + x) * 3, r = data[i], g = data[i + 1], b = data[i + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        n++;
+        sum += lum;
+        if (isWhite(i)) white++;
+        if (lum >= 195 && Math.max(r, g, b) - Math.min(r, g, b) <= 22) light++;
+      }
+    }
+    return { white: white / n, light: light / n, mean: sum / n };
+  });
+  const whiteShare = borderWhite / border;
+  const whiteCorners = corners.filter((c) => c.white >= 0.9).length;
+  if (whiteCorners >= 3 || whiteShare >= 0.9 || (whiteCorners >= 2 && whiteShare >= 0.7)) return "white";
+  const means = corners.map((c) => c.mean);
+  if (corners.filter((c) => c.light >= 0.9).length >= 3 && Math.max(...means) - Math.min(...means) < 40) return "studio";
+  return "scene";
+}
 
 /** Site-relative paths ("/images/products/…") are files we host in public/. */
 async function loadImage(url: string): Promise<{ status: number; contentType: string | null; buf?: Buffer }> {
@@ -644,6 +702,7 @@ export async function probeImage(url: string): Promise<ImageProbe> {
       width: meta.width ?? 0,
       height: meta.height ?? 0,
       dhash,
+      background: await imageBackground(buf),
     };
   } catch (e) {
     return { ...base, error: e instanceof Error ? e.message.slice(0, 80) : String(e) };
@@ -663,7 +722,7 @@ export function hammingDistance(a: string, b: string): number {
 /** Near-duplicate threshold for 64-bit dHash. */
 export const DHASH_DUPLICATE = 6;
 
-export type ImageVerdict = "ok" | "lowres" | "broken" | "junk" | "small" | "banner";
+export type ImageVerdict = "ok" | "lowres" | "broken" | "junk" | "small" | "banner" | "background";
 
 /** "lowres" = usable only when the product has nothing better. */
 export function judgeImage(p: ImageProbe): ImageVerdict {
@@ -671,6 +730,9 @@ export function judgeImage(p: ImageProbe): ImageVerdict {
   if (isJunkImageUrl(p.url) || p.contentType?.includes("svg")) return "junk";
   const ratio = p.width / Math.max(1, p.height);
   if (ratio > 3 || ratio < 1 / 3) return "banner";
+  // product galleries are white-background only; w-<hash>.webp files were
+  // made (or vetted) by scripts/whiten-product-photos.ts
+  if (p.background && p.background !== "white" && !/\/w-[0-9a-f]{12}\.webp$/.test(p.url)) return "background";
   const side = Math.min(p.width, p.height);
   if (side < MIN_FALLBACK_SIDE) return "small";
   if (side < MIN_IMAGE_SIDE) return "lowres";
