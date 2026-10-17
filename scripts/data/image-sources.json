@@ -653,10 +653,13 @@
  },
  "bilstein-bilstein-b8-6112-coilover-kit-f-150-20152020-front-ford-f-150-4wd-20152020": {
   "images": [
-   "https://offroad.bilstein.com/wp-content/uploads/2022/04/18bilstein-beatdesertshoot-highres-165-1-1980x1156-1.jpg"
+   "/images/products/bilstein/bilstein-47-310995-1.webp",
+   "/images/products/bilstein/bilstein-47-310995-2.webp",
+   "/images/products/bilstein/bilstein-47-310995-4.webp",
+   "/images/products/bilstein/bilstein-47-310995-5.webp"
   ],
-  "method": "og-image",
-  "page": "https://offroad.bilstein.com/en-us/ford-f-150-b8-6112-and-b8-5160/"
+  "method": "white-search",
+  "page": "https://www.shockwarehouse.com/products/bilstein-47-310995-front-b8-6112-suspension-kit-ford-f-150-4wd"
  },
  "bilstein-bilstein-b8-6112-coilover-kit-tacoma-20052023-front-toyota-tacoma-20052023": {
   "images": [
@@ -1386,18 +1389,26 @@
  },
  "maxtrax-mtxmps17": {
   "images": [
-   "/images/products/maxtrax/maxtrax-mtxmps17-1.webp",
-   "https://cdn.shopify.com/s/files/1/0562/0390/3043/files/MP-on-MKII_1_1.jpg?v=1682317770"
+   "/images/products/maxtrax/maxtrax-mtxmps17-2.webp"
   ],
-  "method": "manual",
+  "method": "white-search",
   "page": "https://www.rhinorack.com/en-eu/products/brands/maxtrax/maxtrax/maxtrax-mounting-pin-set-mkii-17mm_mtxmps17"
+ },
+ "maxtrax-mtxxgg": {
+  "images": [
+   "/images/products/maxtrax/maxtrax-mtxxgg-1.webp",
+   "/images/products/maxtrax/maxtrax-mtxxgg-2.webp",
+   "/images/products/maxtrax/maxtrax-mtxxgg-3.webp"
+  ],
+  "method": "white-search",
+  "page": "https://unchartedsupplyco.com/products/maxtrax-xtreme-gunmetal-grey-recovery-boards"
  },
  "maxtrax-mtxxmps17": {
   "images": [
-   "/images/products/maxtrax/maxtrax-mtxxmps17-1.webp"
+   "/images/products/maxtrax/maxtrax-mtxxmps17-2.webp"
   ],
-  "method": "manual",
-  "page": "https://www.supercheapauto.com.au/p/maxtrax-maxtrax-mounting-pin-set-x-series-17/SPO9850572.html"
+  "method": "white-search",
+  "page": "https://www.extremeterrain.com/maxtrax-jeep-wrangler-x-series-mounting-pin-set-17mm-mtxxmps17.html"
  },
  "rigid-industries-radiance-sr-series-30-8-color-rgbw-backlight": {
   "images": [
@@ -1640,6 +1651,13 @@
    "/images/products/rotopax/w-f66bb4d51d72.webp"
   ],
   "method": "whitened"
+ },
+ "rotopax-rx-lox-pm": {
+  "images": [
+   "/images/products/rotopax/rotopax-rx-lox-pm-1.webp"
+  ],
+  "method": "white-search",
+  "page": "https://www.amazon.com/dp/B008S9QRH0"
  },
  "rotopax-rx-pm": {
   "images": [
