@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getProductBySlug } from "@/server/queries/products";
+import { getDuplicateProductCanonicals, getProductBySlug } from "@/server/queries/products";
 import { absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/metadata";
 import { productImageSrc } from "@/lib/images";
 import {
@@ -33,6 +33,15 @@ async function loadProduct(slug: string) {
   }
 }
 
+/** Identical pages listed under several slugs canonicalize to one of them. */
+async function canonicalSlug(slug: string) {
+  try {
+    return (await getDuplicateProductCanonicals())[slug] ?? slug;
+  } catch {
+    return slug;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
@@ -44,7 +53,7 @@ export async function generateMetadata({
 
   const title = productSeoTitle(product);
   const description = productSeoDescription(product);
-  const url = absoluteUrl(`/product/${product.slug}`);
+  const url = absoluteUrl(`/product/${await canonicalSlug(product.slug)}`);
   const image = product.ogImage ?? (product.images[0] && productImageSrc(product.images[0].url));
 
   return {

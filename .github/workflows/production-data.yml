@@ -11,6 +11,8 @@
 #                 reported "broken" — review the report before ticking apply.
 # images-reviewed writes scripts/data/image-report-prod.json, a report computed
 #                 where those sites load; products changed since are skipped.
+# vehicles        adds the sheet's vehicle text ("Автомобиль") to suspension
+#                 products, so their titles and H1s are not duplicates.
 name: Production data
 
 on:
@@ -27,6 +29,7 @@ on:
           - descriptions
           - images
           - images-reviewed
+          - vehicles
       apply:
         description: Write to the database (unticked = dry run)
         type: boolean
@@ -76,11 +79,15 @@ jobs:
         if: inputs.task == 'all' || inputs.task == 'descriptions'
         run: npx tsx scripts/apply-descriptions-ru.ts $APPLY_FLAG
 
-      - name: Product sheet (source URLs for images)
-        if: inputs.task == 'all' || inputs.task == 'images'
+      - name: Product sheet (source URLs for images, vehicles)
+        if: inputs.task == 'all' || inputs.task == 'images' || inputs.task == 'vehicles'
         run: |
           npx tsx scripts/import-products.ts --step=fetch
           npx tsx scripts/import-products.ts --step=normalize
+
+      - name: Vehicle attribute (suspension headings)
+        if: inputs.task == 'all' || inputs.task == 'vehicles'
+        run: npx tsx scripts/sync-vehicle-attribute.ts $APPLY_FLAG
 
       - name: Product images
         if: inputs.task == 'all' || inputs.task == 'images'

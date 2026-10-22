@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { visiblePostsWhere } from "@/server/queries/blog";
+import { getDuplicateProductCanonicals } from "@/server/queries/products";
 import { getModelContent } from "@/lib/model-content";
 import { absoluteUrl } from "@/lib/metadata";
 import { productImageSrc } from "@/lib/images";
@@ -51,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const [products, categories, productBrands, modelCategoryPairs, blogPosts, models] =
+    const [products, categories, productBrands, modelCategoryPairs, blogPosts, models, duplicates] =
       await Promise.all([
         prisma.product.findMany({
           where: { isPublished: true },
@@ -86,6 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           select: { slug: true, updatedAt: true },
         }),
         prisma.model.findMany({ where: { isPublished: true }, select: { slug: true } }),
+        getDuplicateProductCanonicals(),
       ]);
 
     const latestProductUpdate = products[0]?.updatedAt ?? now;
@@ -133,7 +135,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-    const productEntries: MetadataRoute.Sitemap = products.map((p) => ({
+    // copies of another product's page are left to their canonical slug
+    const productEntries: MetadataRoute.Sitemap = products.filter((p) => !duplicates[p.slug]).map((p) => ({
       url: absoluteUrl(`/product/${p.slug}`),
       lastModified: p.updatedAt,
       changeFrequency: "weekly",

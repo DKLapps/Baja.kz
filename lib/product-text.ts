@@ -11,13 +11,31 @@ export function formatYearRange(yearFrom: number | null, yearTo: number | null):
   return yearTo ? `${yearFrom}–${yearTo}` : `${yearFrom}+`;
 }
 
+type Attribute = { name: string; value: string };
+
+/**
+ * Attribute with the sheet's vehicle text for suspension parts
+ * ("Chevrolet / GMC Silverado / Sierra 1500 2007–2018"), written by the
+ * import and scripts/sync-vehicle-attribute.ts.
+ */
+export const VEHICLE_ATTRIBUTE = "Автомобиль";
+
 /**
  * Human heading for a product. The sheet names many suspension parts
  * generically ("2.5 Front Coilover" × 15 vehicles), which produced identical
- * H1s and titles. When a product fits exactly one model and its name does not
- * mention it, append the vehicle: "2.5 Front Coilover для Ford F-150 2021+".
+ * H1s and titles — Google then folded them into one page as duplicates.
+ * Append the vehicle: the sheet's own text when the product has it (it also
+ * covers vehicles without a model page, such as Hilux or Silverado, and
+ * generations like "2009–2018 / 2019+ Classic"), otherwise the one model the
+ * product fits: "2.5 Front Coilover для Ford F-150 2021+".
  */
-export function productHeading(product: { name: string; compatibilities: Fitment[] }): string {
+export function productHeading(product: {
+  name: string;
+  compatibilities: Fitment[];
+  attributes?: Attribute[];
+}): string {
+  const vehicle = product.attributes?.find((a) => a.name === VEHICLE_ATTRIBUTE)?.value;
+  if (vehicle) return `${product.name} для ${vehicle}`;
   const fits = product.compatibilities;
   if (fits.length !== 1) return product.name;
   const fit = fits[0];
@@ -45,6 +63,7 @@ export function productSeoTitle(product: {
   seoTitle: string | null;
   productBrand: { name: string } | null;
   compatibilities: Fitment[];
+  attributes?: Attribute[];
 }): string {
   if (product.seoTitle && !isAutoSeoTitle(product.name, product.seoTitle)) {
     return cleanTitle(product.seoTitle);
@@ -68,6 +87,7 @@ export function productSeoDescription(product: {
   productBrand: { name: string } | null;
   category: { name: string };
   compatibilities: Fitment[];
+  attributes?: Attribute[];
 }): string {
   if (product.seoDescription && !isAutoSeoDescription(product.name, product.seoDescription)) {
     return truncateDescription(product.seoDescription);
