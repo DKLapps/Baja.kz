@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { expandSearchTerm } from "@/lib/search-synonyms";
+import { productHeading, VEHICLE_ATTRIBUTE } from "@/lib/product-text";
 
 /**
  * Exactly the fields ProductCard renders. Listings must not use `include:` —
@@ -251,6 +252,44 @@ export const getProductBySlug = cache(async (slug: string) => {
     },
   });
 });
+
+/**
+ * The sheet lists some accessories several times (a KC nut set under every
+ * light family, a Baja security kit per series): one page under several slugs,
+ * which Google reports as duplicates. Each such group (same brand, heading and
+ * description) points its canonical at one slug, the shortest, and only that
+ * slug goes into the sitemap. Returns duplicate slug → canonical slug.
+ */
+export const getDuplicateProductCanonicals = unstable_cache(
+  async (): Promise<Record<string, string>> => {
+    const products = await prisma.product.findMany({
+      where: { isPublished: true },
+      select: {
+        slug: true,
+        name: true,
+        description: true,
+        productBrandId: true,
+        compatibilities: {
+          select: { yearFrom: true, yearTo: true, model: { select: { displayName: true } } },
+        },
+        attributes: { where: { name: VEHICLE_ATTRIBUTE }, select: { name: true, value: true } },
+      },
+    });
+    const groups = new Map<string, string[]>();
+    for (const p of products) {
+      const key = [p.productBrandId, productHeading(p), p.description?.trim() ?? ""].join("\u0000");
+      groups.set(key, [...(groups.get(key) ?? []), p.slug]);
+    }
+    const canonical: Record<string, string> = {};
+    for (const slugs of groups.values()) {
+      const [first, ...rest] = slugs.sort((a, b) => a.length - b.length || a.localeCompare(b));
+      for (const slug of rest) canonical[slug] = first;
+    }
+    return canonical;
+  },
+  ["duplicate-product-canonicals"],
+  { revalidate: 3600, tags: ["products"] }
+);
 
 export async function getFeaturedProducts(limit = 8) {
   const featured = await prisma.product.findMany({

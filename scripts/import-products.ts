@@ -23,6 +23,7 @@ import {
   parseYears,
   slugify,
 } from "./lib/import-config";
+import { VEHICLE_ATTRIBUTE } from "../lib/product-text";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -96,6 +97,10 @@ function normalizeSuspension(row: SuspensionRow): NormalizedProduct {
   const slug = slugify(`${row.brand}-${row.name}-${row.vehicleBrand}-${row.vehicleModel}`);
 
   const attributes: { name: string; value: string }[] = [];
+  // The sheet's vehicle text goes into the product heading (lib/product-text.ts):
+  // compatibilities only cover vehicles that have a model page.
+  const vehicle = [row.vehicleBrand, row.vehicleModel, row.years].join(" ").replace(/\s+/g, " ").trim();
+  if (row.vehicleBrand && row.vehicleModel) attributes.push({ name: VEHICLE_ATTRIBUTE, value: vehicle });
   if (row.position) attributes.push({ name: "Позиция", value: row.position });
   if (row.lift) attributes.push({ name: "Лифт", value: row.lift });
 
