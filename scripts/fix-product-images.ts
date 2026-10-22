@@ -11,9 +11,10 @@
  *   npx tsx scripts/fix-product-images.ts --apply-report --report=scripts/data/x.json --dry
  *                                                         # count what a reviewed report would write
  *
- * Pass DATABASE_URL=... to target production. Source URLs come from the
- * Google Sheet: run `import-products.ts --step=fetch` and `--step=normalize`
- * first (cheap, no scraping) so data/normalized-products.json exists.
+ * Pass DATABASE_URL=... to target production. Manufacturer page URLs come
+ * from scripts/data/product-sources.json (slug → URL, a snapshot of the
+ * retired Google Sheet); products added in the admin since have none and are
+ * only cleaned — give them photos in the admin or in image-sources.json.
  * Baja Designs and Bilstein pages block scripts; their galleries are
  * pre-extracted in scripts/data/image-sources.json (used automatically).
  * FIRECRAWL_API_KEY lets the extractor read such pages live. KC HiLiTES also
@@ -60,7 +61,7 @@ const REFETCH = !args.includes("--no-refetch");
 const arg = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
 const LIMIT = arg("limit") ? Number(arg("limit")) : undefined;
 const BRAND = arg("brand");
-const SOURCE_FILE = arg("source") ?? "data/normalized-products.json";
+const SOURCE_FILE = arg("source") ?? "scripts/data/product-sources.json";
 const PROBE_CACHE_FILE = "data/image-probe-cache.json";
 const REPORT_FILE = "data/image-report.json";
 /** Reviewed report for --apply-report (e.g. one computed where all manufacturer sites load). */
@@ -172,14 +173,9 @@ async function writeImages(
 
 async function main() {
   if (args.includes("--apply-report")) return applyReport();
-  const sourceBySlug = new Map<string, string>();
-  if (existsSync(SOURCE_FILE)) {
-    for (const p of JSON.parse(readFileSync(SOURCE_FILE, "utf8")) as { slug: string; sourceUrl: string | null }[]) {
-      if (p.sourceUrl) sourceBySlug.set(p.slug, p.sourceUrl);
-    }
-  } else if (REFETCH) {
-    console.warn(`⚠ ${SOURCE_FILE} not found — re-fetch disabled. Run import-products.ts --step=fetch and --step=normalize.`);
-  }
+  const sourceBySlug = new Map<string, string>(
+    Object.entries(JSON.parse(readFileSync(SOURCE_FILE, "utf8")) as Record<string, string>)
+  );
 
   const curated: Record<string, { images: string[]; method: string; page?: string }> = existsSync(CURATED_FILE)
     ? JSON.parse(readFileSync(CURATED_FILE, "utf8"))

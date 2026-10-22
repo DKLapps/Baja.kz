@@ -1,6 +1,10 @@
 #!/usr/bin/env npx tsx
 /**
- * Main import orchestrator.
+ * Legacy: the original Google Sheets import. The sheet is no longer
+ * maintained — products are edited in the admin, which is the source of truth.
+ * --step=import deletes and recreates every product, wiping admin edits,
+ * photos and descriptions, so it refuses to run without --force (only for
+ * rebuilding a throwaway local database).
  * Usage:
  *   npx tsx scripts/import-products.ts --step=fetch
  *   npx tsx scripts/import-products.ts --step=normalize
@@ -292,6 +296,12 @@ async function stepScrape() {
 // ─── Step 4: Import to DB ───────────────────────────────────────────────────
 
 async function stepImport() {
+  if (!process.argv.includes("--force")) {
+    throw new Error(
+      "The Google Sheet is retired; products live in the admin. --step=import deletes every product " +
+        "(admin edits, photos, descriptions). Pass --force only to rebuild a throwaway local database."
+    );
+  }
   console.log("\n═══ Step 4: Importing to database ═══\n");
 
   const sourceFile = existsSync(SCRAPED_FILE) ? SCRAPED_FILE : NORMALIZED_FILE;

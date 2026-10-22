@@ -12,19 +12,17 @@ npx prisma db push   # Push schema to database
 npx prisma studio    # Database GUI (port 5555)
 ```
 
-### Product Import Pipeline
+### Products and photos
+
+Products are edited in the admin — the database is the source of truth. The original Google Sheet is retired (no longer maintained); `scripts/import-products.ts` is legacy, and its `--step=import` (deletes and recreates every product, wiping admin edits) refuses to run without `--force`, meant only for a throwaway local DB.
 
 ```bash
-npx tsx scripts/import-products.ts --step=fetch      # Download CSV from Google Sheets
-npx tsx scripts/import-products.ts --step=normalize   # Normalize to unified format
-npx tsx scripts/import-products.ts --step=scrape      # Scrape images/descriptions from manufacturer sites
-npx tsx scripts/import-products.ts --step=import      # Write to database (DELETES and recreates all products)
 npx tsx scripts/fix-product-images.ts                 # Dry run: audit photos → data/image-report.md
 npx tsx scripts/fix-product-images.ts --apply         # Replace with manufacturer gallery, drop junk/dupes/low-res/non-white
 npx tsx scripts/whiten-product-photos.ts --apply      # Grey studio backdrops → white copies (public/images/products/<brand>/w-<hash>.webp)
 ```
 
-Always run `fix-product-images.ts` after an import. It needs `data/normalized-products.json` (steps fetch + normalize) for source URLs. Galleries of sites that block scripts (Baja Designs, Bilstein) are pre-extracted in `scripts/data/image-sources.json` (slug → URLs) and used first. KC HiLiTES blocks even image downloads (Cloudflare 403), so its official photos (KC's dealer feed on `aw1.imgix.net`, via toysfortrucks.com pages) are stored in `public/images/products/kc/` and listed in the same file as site-relative paths — `probeImage` reads those from `public/`.
+Manufacturer page URLs for `fix-product-images.ts` come from `scripts/data/product-sources.json` (slug → URL, the sheet's last snapshot); products added in the admin since have none, so they are only cleaned. Galleries of sites that block scripts (Baja Designs, Bilstein) are pre-extracted in `scripts/data/image-sources.json` (slug → URLs) and used first. KC HiLiTES blocks even image downloads (Cloudflare 403), so its official photos (KC's dealer feed on `aw1.imgix.net`, via toysfortrucks.com pages) are stored in `public/images/products/kc/` and listed in the same file as site-relative paths — `probeImage` reads those from `public/`.
 
 Galleries are **white-background only**. `imageBackground()` (`scripts/lib/product-images.ts`) classifies each photo as white / studio (plain light-grey backdrop) / scene (lifestyle, installed, beam pattern, infographic, close-up); `judgeImage` drops everything not on white, unless the product has nothing on white at all (then the report lists it under "No photo on white" — add a white shot to `image-sources.json`). Run `whiten-product-photos.ts --apply` before `fix-product-images.ts`: it repaints grey studio backdrops white and swaps the copies into `image-sources.json` (method `whitened`). Files named `w-<12 hex>.webp` are trusted as white — white products (RotopaX water packs) keep their light studio backdrop there, because on pure white they vanish.
 
@@ -46,10 +44,10 @@ npx tsx scripts/fix-product-content.ts --apply # Fix old shippingNotes, clear au
 
 ```bash
 npx tsx scripts/apply-descriptions-ru.ts --apply # Reviewed RU descriptions (scripts/data/descriptions-ru.json); fields already in Russian are kept
-npx tsx scripts/sync-vehicle-attribute.ts --apply # "Автомобиль" attribute from the sheet (needs fetch + normalize) for products imported before it existed
+npx tsx scripts/merge-duplicate-products.ts --apply # Merge products the sheet listed several times (scripts/data/merged-products.json): copies unpublished, URLs 308 → kept product (next.config.ts)
 ```
 
-**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `images-reviewed`, `vehicles`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact. Some manufacturer sites (Rigid) block GitHub runner IPs, so `images` can call working photos "broken" — check its report; `images-reviewed` instead writes `scripts/data/image-report-prod.json` (a report computed elsewhere: seed a local DB with the CI report's `before` lists, run the dry run, trim to changed products) via `--apply-report --report=…`, skipping products changed since. Dispatch one run at a time — a second queued run cancels the pending one.
+**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `images-reviewed`, `duplicates`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact. Some manufacturer sites (Rigid) block GitHub runner IPs, so `images` can call working photos "broken" — check its report; `images-reviewed` instead writes `scripts/data/image-report-prod.json` (a report computed elsewhere: seed a local DB with the CI report's `before` lists, run the dry run, trim to changed products) via `--apply-report --report=…`, skipping products changed since. Dispatch one run at a time — a second queued run cancels the pending one.
 
 ## Stack
 
@@ -67,16 +65,16 @@ app/api/               # API routes
 components/            # UI components (catalog/, product/, admin/, blocks/, ui/)
 server/queries/        # Prisma read queries (getProducts, getCategories, etc.)
 server/actions/admin/  # Server actions for admin forms (createProduct, etc.)
-scripts/               # Import pipeline (Google Sheets → scrape → DB)
-scripts/lib/           # Import config, Google Sheets parser
+scripts/               # Data maintenance (photos, descriptions, blog); legacy sheet import
+scripts/lib/           # Product photo extractor; legacy import config, Google Sheets parser
 prisma/schema.prisma   # Database schema
 prisma/seed.ts         # Reference data seeder (brands, models, categories)
 ```
 
 ## Key Patterns
 
-- **Product data source**: Google Sheets spreadsheet, imported via `scripts/import-products.ts`
-- **SEO**: Russian content, geo-targeted to Kazakhstan/Almaty. Canonical host is `https://www.baja.kz` (`NEXT_PUBLIC_SITE_URL`). Every public page sets `alternates.canonical`. Titles go through the root template `%s | Baja` — never append the brand yourself (`cleanTitle()` in `lib/metadata.ts`). Product title/description/H1 come from `lib/product-text.ts`: generic names like "2.5 Front Coilover" get the vehicle from the "Автомобиль" attribute (the sheet's vehicle text — also Hilux, Silverado, generations) or the single compatible model; identical headings made Google drop pages as duplicates. True duplicates (the sheet repeats some accessories per light family: same brand, heading and description) canonicalize to the shortest slug and stay out of the sitemap — `getDuplicateProductCanonicals()` in `server/queries/products.ts`. JSON-LD: Product (only with a price), BreadcrumbList, Organization/WebSite on home — always via `<JsonLd>` (escapes `<`).
+- **Product data source**: the admin (database). The Google Sheet it was first imported from is retired — never re-import from it.
+- **SEO**: Russian content, geo-targeted to Kazakhstan/Almaty. Canonical host is `https://www.baja.kz` (`NEXT_PUBLIC_SITE_URL`). Every public page sets `alternates.canonical`. Titles go through the root template `%s | Baja` — never append the brand yourself (`cleanTitle()` in `lib/metadata.ts`). Product title/description/H1 come from `lib/product-text.ts`: generic names like "2.5 Front Coilover" get the vehicle from the "Автомобиль" attribute (vehicle and years, e.g. "Toyota Hilux 2016+" — also vehicles without a model page; set it in the admin for new suspension parts) or the single compatible model; identical headings made Google drop pages as duplicates. Products with the same brand, heading and description canonicalize to the shortest slug and stay out of the sitemap — `getDuplicateProductCanonicals()` in `server/queries/products.ts`. JSON-LD: Product (only with a price), BreadcrumbList, Organization/WebSite on home — always via `<JsonLd>` (escapes `<`).
 - **Catalog indexing**: `/catalog` and single-category `?category=x` are indexable; `?model=x` → canonical `/{model}`, `?brand=x` → `/brand/x`; search and multi-select are `noindex,follow`. "Показать ещё" is a real `<a href="?page=N">` so every product is reachable by crawlers.
 - **Landing copy**: model/brand/category SEO texts + FAQ live in code — `lib/model-content.ts`, `lib/brand-content.ts` (`BRAND_COPY`), `lib/category-content.ts` — rendered by `components/blocks/landing-content.tsx` (with FAQPage JSON-LD). Write facts only: no prices, stock, installation or dealer claims. A model with copy is indexable even without products.
 - **Sitemap**: `app/sitemap.ts` must only list URLs that return 200 — routes are `/{model}`, `/{model}/{category}` (only pairs with products), `/product/{slug}`, `/brand/{slug}`. Old `/models/*` and `/catalog/{slug}` 308-redirect (next.config.ts).
@@ -100,7 +98,7 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 ## Gotchas
 
 - **Prisma adapter**: Uses `@prisma/adapter-pg` (PrismaPg), not default connector. Connection string in `prisma.config.ts`.
-- **Google Sheets CSV**: Spreadsheet has 10 sub-sections with different column headers. Parser detects sections by header patterns.
+- **Google Sheets CSV** (legacy import): Spreadsheet has 10 sub-sections with different column headers. Parser detects sections by header patterns.
 - **Scraping failures**: Baja Designs, KC HiLiTES, Bilstein answer 403 to scripts; some FOX/RotopaX sheet URLs are 404 (Shopify search fallback finds most). Rigid sheet URLs point to *series* pages — the extractor follows the link whose name matches (numbers like 10" are hard constraints).
 - **Product images**: `scripts/lib/product-images.ts` extracts only the product's own gallery (Shopify `/products/{handle}.js`, Magento/Amasty gallery JSON, JSON-LD, og:image) — never generic `<img>`/srcset, which used to pull in site banners, SiteLock badges, logos and sibling products.
 - **Soft 404s**: `notFound()` must be called in `generateMetadata` too, and there is no `loading.tsx` above product/model/brand routes — streaming starts the response with 200, so a later `notFound()` became "200 + noindex". `htmlLimitedBots: /.*/` keeps metadata blocking for all clients.
