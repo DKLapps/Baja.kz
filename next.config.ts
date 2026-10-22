@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import mergedProducts from "./scripts/data/merged-products.json";
 
 const nextConfig: NextConfig = {
   images: {
@@ -25,6 +26,11 @@ const nextConfig: NextConfig = {
       { source: "/catalog/:slug", destination: "/product/:slug", permanent: true },
       { source: "/models/:model", destination: "/:model", permanent: true },
       { source: "/models/:model/:category", destination: "/:model/:category", permanent: true },
+      // Copies of a product the old sheet listed several times
+      // (scripts/merge-duplicate-products.ts unpublishes them)
+      ...Object.entries(mergedProducts).flatMap(([kept, copies]) =>
+        copies.map((copy) => ({ source: `/product/${copy}`, destination: `/product/${kept}`, permanent: true }))
+      ),
     ];
   },
 };
