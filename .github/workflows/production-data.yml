@@ -78,7 +78,9 @@ jobs:
 
       - name: Russian descriptions
         if: inputs.task == 'all' || inputs.task == 'descriptions'
-        run: npx tsx scripts/apply-descriptions-ru.ts $APPLY_FLAG
+        run: |
+          npx tsx scripts/apply-descriptions-ru.ts $APPLY_FLAG
+          npx tsx scripts/apply-product-content.ts $APPLY_FLAG
 
       - name: Merge duplicate products
         if: inputs.task == 'all' || inputs.task == 'duplicates'
