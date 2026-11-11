@@ -44,6 +44,7 @@ npx tsx scripts/fix-product-content.ts --apply # Fix old shippingNotes, clear au
 
 ```bash
 npx tsx scripts/apply-descriptions-ru.ts --apply # Reviewed RU descriptions (scripts/data/descriptions-ru.json); fields already in Russian are kept
+npx tsx scripts/apply-product-content.ts --apply  # Product-specific descriptions, part numbers, specs (scripts/data/product-content.json); writes a field only while it still equals the entry's `before` snapshot
 npx tsx scripts/merge-duplicate-products.ts --apply # Merge products the sheet listed several times (scripts/data/merged-products.json): copies unpublished, URLs 308 → kept product (next.config.ts)
 ```
 
@@ -74,6 +75,7 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 ## Key Patterns
 
 - **Product data source**: the admin (database). The Google Sheet it was first imported from is retired — never re-import from it.
+- **Unique product text**: every product needs its own description. Groups of different products sharing one text (74 King Shocks kits had the same two sentences) were reported by Google as "crawled/discovered — not indexed"; write the first paragraph about the exact product (vehicle, years, position, size, variant).
 - **SEO**: Russian content, geo-targeted to Kazakhstan/Almaty. Canonical host is `https://www.baja.kz` (`NEXT_PUBLIC_SITE_URL`). Every public page sets `alternates.canonical`. Titles go through the root template `%s | Baja` — never append the brand yourself (`cleanTitle()` in `lib/metadata.ts`). Product title/description/H1 come from `lib/product-text.ts`: generic names like "2.5 Front Coilover" get the vehicle from the "Автомобиль" attribute (vehicle and years, e.g. "Toyota Hilux 2016+" — also vehicles without a model page; set it in the admin for new suspension parts) or the single compatible model; identical headings made Google drop pages as duplicates. Products with the same brand, heading and description canonicalize to the shortest slug and stay out of the sitemap — `getDuplicateProductCanonicals()` in `server/queries/products.ts`. JSON-LD: Product (only with a price), BreadcrumbList, Organization/WebSite on home — always via `<JsonLd>` (escapes `<`).
 - **Catalog indexing**: `/catalog` and single-category `?category=x` are indexable; `?model=x` → canonical `/{model}`, `?brand=x` → `/brand/x`; search and multi-select are `noindex,follow`. "Показать ещё" is a real `<a href="?page=N">` so every product is reachable by crawlers.
 - **Landing copy**: model/brand/category SEO texts + FAQ live in code — `lib/model-content.ts`, `lib/brand-content.ts` (`BRAND_COPY`), `lib/category-content.ts` — rendered by `components/blocks/landing-content.tsx` (with FAQPage JSON-LD). Write facts only: no prices, stock, installation or dealer claims. A model with copy is indexable even without products.
