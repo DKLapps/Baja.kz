@@ -22,6 +22,14 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   async redirects() {
     return [
+      // The project's default Vercel domain serves the production site too;
+      // Google picked it over www.baja.kz as a canonical
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "auto-parts4x4.vercel.app" }],
+        destination: "https://www.baja.kz/:path*",
+        permanent: true,
+      },
       // Old URL patterns that were published in sitemap.xml
       { source: "/catalog/:slug", destination: "/product/:slug", permanent: true },
       { source: "/models/:model", destination: "/:model", permanent: true },

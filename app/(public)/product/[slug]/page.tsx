@@ -21,6 +21,16 @@ import { JsonLd, createProductJsonLd } from "@/components/seo/json-ld";
 
 export const revalidate = 3600;
 
+/**
+ * No paths at build time, but declaring the function makes product pages ISR:
+ * rendered on the first visit, then served from the cache for an hour.
+ * Without it Next rendered every request dynamically (no-store, 1–4 s TTFB),
+ * and Googlebot slows its crawl on a slow site.
+ */
+export async function generateStaticParams() {
+  return [];
+}
+
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
 };
