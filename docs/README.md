@@ -1,0 +1,16 @@
+# Baja.kz documentation
+
+Only what is current lives here; what is no longer current is in [archive/](archive/). How the
+tree is arranged, and the formats of tasks, plans and decisions: the standard block in
+[CLAUDE.md](../CLAUDE.md). How the site works (commands, architecture, gotchas) is in
+[CLAUDE.md](../CLAUDE.md) itself.
+
+| File | What |
+|---|---|
+| [project.md](project.md) | The project's passport |
+| [backlog/](backlog/) | Open tasks |
+| [plans/](plans/) | Designs and plans in flight |
+| [decisions/](decisions/) | The owner's standing decisions |
+| [archive/plans/](archive/plans/) | The MVP design and plans of March 2026 (done) |
+
+A new document gets a row in this table.
