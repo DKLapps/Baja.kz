@@ -128,6 +128,7 @@ GOOGLE_SITE_VERIFICATION  # Search Console HTML-tag token (optional; NEXT_GOOGLE
 YANDEX_VERIFICATION       # Yandex.Webmaster token (optional; NEXT_PUBLIC_YANDEX_VERIFICATION also read)
 FIRECRAWL_API_KEY         # fix-product-images.ts fallback for 403 sites (optional)
 # Vercel Speed Insights (<SpeedInsights/> in app/layout.tsx) needs no env var — enable it in the Vercel project
+# Vercel Web Analytics (<Analytics/> in app/(public)/layout.tsx, admin excluded) needs no env var — enable "Web Analytics" in the Vercel project
 ADMIN_EMAIL               # Admin login email (optional, defaults to admin@baja.kz)
 ADMIN_PASSWORD            # Admin login password — REQUIRED in production
 ADMIN_JWT_SECRET          # Admin session signing key, 32+ random chars (openssl rand -base64 32) — REQUIRED in production
