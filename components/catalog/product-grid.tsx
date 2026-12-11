@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { ProductCard } from "@/components/product/product-card";
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +13,7 @@ interface ProductGridProps {
   total?: number;
   baseUrl?: string;
   searchParams?: Record<string, string>;
+  locale: Locale;
 }
 
 function buildPageUrl(
@@ -34,7 +37,9 @@ export function ProductGrid({
   totalPages,
   baseUrl = "/catalog",
   searchParams = {},
+  locale,
 }: ProductGridProps) {
+  const t = getDictionary(locale).catalog;
   const hasFilters = Object.keys(searchParams).length > 0;
 
   if (products.length === 0) {
@@ -53,11 +58,11 @@ export function ProductGrid({
             d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
           />
         </svg>
-        <h3 className="mt-4 text-lg font-semibold">Товары не найдены</h3>
+        <h3 className="mt-4 text-lg font-semibold">{t.notFound}</h3>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
           {hasFilters
-            ? "Попробуйте изменить параметры фильтрации или сбросить фильтры"
-            : "В каталоге пока нет товаров"}
+            ? t.notFoundHint
+            : t.empty}
         </p>
         {hasFilters && (
           <Button
@@ -65,7 +70,7 @@ export function ProductGrid({
             className="mt-4"
             render={<Link href="/catalog" />}
           >
-            Сбросить фильтры
+            {t.resetFilters}
           </Button>
         )}
       </div>
@@ -80,28 +85,28 @@ export function ProductGrid({
       <div
         className="grid grid-cols-2 gap-3 lg:grid-cols-3"
         role="list"
-        aria-label="Список товаров"
+        aria-label={t.productList}
       >
         {products.map((product: Product) => (
           <div key={product.slug} role="listitem">
-            <ProductCard product={product} />
+            <ProductCard product={product} locale={locale} />
           </div>
         ))}
       </div>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <nav aria-label="Пагинация" className="mt-8 flex items-center justify-center gap-3">
+        <nav aria-label={t.pagination} className="mt-8 flex items-center justify-center gap-3">
           {page > 1 ? (
             <Button
               variant="outline"
               render={<Link href={buildPageUrl(page - 1, baseUrl, otherParams)} />}
             >
-              Назад
+              {t.prev}
             </Button>
           ) : (
             <Button variant="outline" disabled>
-              Назад
+              {t.prev}
             </Button>
           )}
 
@@ -114,11 +119,11 @@ export function ProductGrid({
               variant="outline"
               render={<Link href={buildPageUrl(page + 1, baseUrl, otherParams)} />}
             >
-              Вперёд
+              {t.next}
             </Button>
           ) : (
             <Button variant="outline" disabled>
-              Вперёд
+              {t.next}
             </Button>
           )}
         </nav>

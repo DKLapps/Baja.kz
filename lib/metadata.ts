@@ -1,5 +1,7 @@
 import { Metadata } from "next";
 import { SITE_NAME, SITE_URL } from "./constants";
+import { DEFAULT_LOCALE, HREFLANG, LOCALES, OG_LOCALE, localePath, type Locale } from "./i18n/config";
+import { getDictionary } from "./i18n/dictionaries";
 
 /**
  * Default share image. A page-level `openGraph` object replaces the parent's
@@ -42,33 +44,67 @@ export function truncateDescription(text: string, max = 160): string {
   return `${cut.slice(0, lastSpace > max * 0.6 ? lastSpace : cut.length).replace(/[,;:.\s]+$/, "")}…`;
 }
 
+/**
+ * canonical + hreflang for a page in `locale`. `path` is the Russian
+ * (unprefixed) path. `available` lists the languages the page's content is
+ * really translated into: only those get hreflang links (x-default → ru).
+ */
+export function localeAlternates(
+  path: string,
+  locale: Locale = DEFAULT_LOCALE,
+  available: readonly Locale[] = LOCALES
+): NonNullable<Metadata["alternates"]> {
+  const canonical = absoluteUrl(localePath(locale, path));
+  if (available.length < 2 || !available.includes(locale)) return { canonical };
+  return {
+    canonical,
+    languages: {
+      ...Object.fromEntries(available.map((l) => [HREFLANG[l], absoluteUrl(localePath(l, path))])),
+      "x-default": absoluteUrl(localePath(DEFAULT_LOCALE, path)),
+    },
+  };
+}
+
+/** Share image with the alt text in the page language. */
+export function defaultOgImage(locale: Locale = DEFAULT_LOCALE) {
+  return { ...DEFAULT_OG_IMAGE, alt: getDictionary(locale).meta.ogImageAlt };
+}
+
 export function createMetadata({
   title,
   description,
   path,
   ogImage,
   noindex,
+  locale = DEFAULT_LOCALE,
+  available = LOCALES,
 }: {
   title: string;
   description: string;
+  /** Russian (unprefixed) path; the locale prefix is added here. */
   path: string;
   ogImage?: string;
   noindex?: boolean;
+  locale?: Locale;
+  /** Languages this page's content exists in; a page outside it is noindex. */
+  available?: readonly Locale[];
 }): Metadata {
-  const url = absoluteUrl(path);
+  const alternates = localeAlternates(path, locale, available);
+  const url = alternates.canonical as string;
   const cleaned = cleanTitle(title);
+  const hidden = noindex || !available.includes(locale);
   return {
     title: cleaned,
     description,
-    alternates: { canonical: url },
-    robots: noindex ? { index: false, follow: true } : undefined,
+    alternates,
+    robots: hidden ? { index: false, follow: true } : undefined,
     openGraph: {
       title: cleaned,
       description,
       url,
       siteName: SITE_NAME,
-      locale: "ru_KZ",
-      images: ogImage ? [{ url: ogImage }] : [DEFAULT_OG_IMAGE],
+      locale: OG_LOCALE[locale],
+      images: ogImage ? [{ url: ogImage }] : [defaultOgImage(locale)],
       type: "website",
     },
   };

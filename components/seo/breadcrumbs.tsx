@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,15 +12,17 @@ import {
 import { JsonLd, createBreadcrumbJsonLd } from "./json-ld";
 
 interface BreadcrumbsProps {
-  /** Trail after "Главная". The last item is the current page. */
+  /** Trail after the home link. The last item is the current page. */
   items: { label: string; href?: string }[];
   /** Path of the current page — used for the last JSON-LD item. */
   currentPath?: string;
   className?: string;
+  locale: Locale;
 }
 
-export function Breadcrumbs({ items, currentPath, className }: BreadcrumbsProps) {
-  const allItems = [{ label: "Главная", href: "/" }, ...items];
+/** Site paths are Russian (unprefixed); links and JSON-LD get the locale prefix. */
+export function Breadcrumbs({ items, currentPath, className, locale }: BreadcrumbsProps) {
+  const allItems = [{ label: getDictionary(locale).common.home, href: "/" }, ...items];
 
   // Every ListItem needs an URL; the current page uses its own path.
   const jsonLdItems = allItems.flatMap((item, index) => {
@@ -29,7 +33,7 @@ export function Breadcrumbs({ items, currentPath, className }: BreadcrumbsProps)
 
   return (
     <>
-      <JsonLd data={createBreadcrumbJsonLd(jsonLdItems)} />
+      <JsonLd data={createBreadcrumbJsonLd(jsonLdItems, locale)} />
       <Breadcrumb className={className ?? "mb-4 hidden md:block"}>
         <BreadcrumbList>
           {allItems.map((item, index) => {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import { useI18n } from "@/components/i18n/locale-provider";
 import Image from "next/image";
 
 type Model = {
@@ -31,6 +32,7 @@ function yearLabel(model: Model) {
 
 export function ModelSelector({ models }: ModelSelectorProps) {
   // Group models by brand, sorted by model count (most popular brands first)
+  const { t } = useI18n();
   const brands = useMemo(() => {
     const map = new Map<string, { slug: string; name: string; models: Model[] }>();
     for (const m of models) {
@@ -56,10 +58,10 @@ export function ModelSelector({ models }: ModelSelectorProps) {
     <section className="bg-muted/50 py-10 md:py-14">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-          Подберите запчасти по автомобилю
+          {t.modelSelector.title}
         </h2>
         <p className="mt-2 text-muted-foreground">
-          Сначала выберите марку, затем модель
+          {t.modelSelector.subtitle}
         </p>
 
         {/* Brand tabs */}

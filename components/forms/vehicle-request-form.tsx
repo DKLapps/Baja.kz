@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { InquirySuccess } from "./inquiry-success";
+import { useI18n } from "@/components/i18n/locale-provider";
 
 interface Brand {
   id: string;
@@ -34,6 +35,8 @@ export function VehicleRequestForm({
   brands,
   categories,
 }: VehicleRequestFormProps) {
+  const { t: dict } = useI18n();
+  const t = dict.form;
   const [submitted, setSubmitted] = useState(false);
   const [selectedBrandId, setSelectedBrandId] = useState("");
 
@@ -93,10 +96,10 @@ export function VehicleRequestForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="vr-name">Имя</Label>
+          <Label htmlFor="vr-name">{t.name}</Label>
           <Input
             id="vr-name"
-            placeholder="Ваше имя"
+            placeholder={t.namePlaceholder}
             aria-invalid={!!errors.name}
             {...register("name")}
           />
@@ -106,7 +109,7 @@ export function VehicleRequestForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="vr-phone">Телефон / WhatsApp</Label>
+          <Label htmlFor="vr-phone">{t.phone}</Label>
           <Input
             id="vr-phone"
             type="tel"
@@ -122,7 +125,7 @@ export function VehicleRequestForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="vr-brand">Марка</Label>
+          <Label htmlFor="vr-brand">{dict.product.make}</Label>
           <select
             id="vr-brand"
             className="flex h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -130,7 +133,7 @@ export function VehicleRequestForm({
               onChange: (e) => setSelectedBrandId(e.target.value),
             })}
           >
-            <option value="">Выберите марку</option>
+            <option value="">{t.chooseMake}</option>
             {brands.map((brand: Brand) => (
               <option key={brand.id} value={brand.id}>
                 {brand.name}
@@ -140,14 +143,14 @@ export function VehicleRequestForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="vr-model">Модель</Label>
+          <Label htmlFor="vr-model">{dict.product.model}</Label>
           <select
             id="vr-model"
             className="flex h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
             disabled={!selectedBrandId}
             {...register("modelId")}
           >
-            <option value="">Выберите модель</option>
+            <option value="">{t.chooseModel}</option>
             {filteredModels.map((model: { id: string; name: string }) => (
               <option key={model.id} value={model.id}>
                 {model.name}
@@ -159,7 +162,7 @@ export function VehicleRequestForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="vr-year">Год</Label>
+          <Label htmlFor="vr-year">{t.year}</Label>
           <Input
             id="vr-year"
             type="number"
@@ -174,13 +177,13 @@ export function VehicleRequestForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="vr-category">Категория</Label>
+          <Label htmlFor="vr-category">{dict.catalog.category}</Label>
           <select
             id="vr-category"
             className="flex h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             {...register("categoryId")}
           >
-            <option value="">Выберите категорию</option>
+            <option value="">{t.chooseCategory}</option>
             {categories.map((cat: Category) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}
@@ -191,10 +194,10 @@ export function VehicleRequestForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="vr-comment">Комментарий</Label>
+        <Label htmlFor="vr-comment">{t.comment}</Label>
         <Textarea
           id="vr-comment"
-          placeholder="Опишите, что вам нужно..."
+          placeholder={t.messagePlaceholder}
           {...register("comment")}
         />
       </div>
@@ -205,7 +208,7 @@ export function VehicleRequestForm({
         disabled={isSubmitting}
         className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
       >
-        {isSubmitting ? "Отправка..." : "Отправить заявку"}
+        {isSubmitting ? t.sending : t.submit}
       </Button>
     </form>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { NAV_LINKS } from "@/lib/constants";
@@ -12,6 +13,7 @@ type NavCategory = {
 };
 
 export function MainNav({ categories }: { categories: NavCategory[] }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -39,7 +41,7 @@ export function MainNav({ categories }: { categories: NavCategory[] }) {
                 aria-expanded={open}
                 className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-header-muted transition-colors hover:text-header-foreground"
               >
-                {link.label}
+                {t.nav[link.key]}
                 <ChevronDown
                   className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
                 />
@@ -95,7 +97,7 @@ export function MainNav({ categories }: { categories: NavCategory[] }) {
             href={link.href}
             className="rounded-lg px-3 py-2 text-sm font-medium text-header-muted transition-colors hover:text-header-foreground"
           >
-            {link.label}
+            {t.nav[link.key]}
           </Link>
         );
       })}

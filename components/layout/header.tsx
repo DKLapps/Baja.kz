@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
 import Image from "next/image";
 import { Phone, Search } from "lucide-react";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
@@ -6,15 +6,20 @@ import { getCachedCategories } from "@/server/queries/categories";
 import { MainNav } from "./main-nav";
 import { MobileNav } from "./mobile-nav";
 import { MobileBackButton } from "./mobile-back-button";
+import { LanguageSwitcher } from "./language-switcher";
+import { type Locale, localePath } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { categoryName, subcategoryName } from "@/lib/i18n/names";
 
-export async function Header() {
+export async function Header({ locale }: { locale: Locale }) {
+  const t = getDictionary(locale);
   let categories: { slug: string; name: string; subcategories: { slug: string; name: string }[] }[] = [];
   try {
     const data = await getCachedCategories();
     categories = data.map((c) => ({
       slug: c.slug,
-      name: c.name,
-      subcategories: c.subcategories.map((s) => ({ slug: s.slug, name: s.name })),
+      name: categoryName(locale, c.slug, c.name),
+      subcategories: c.subcategories.map((s) => ({ slug: s.slug, name: subcategoryName(locale, s.slug, s.name) })),
     }));
   } catch {
     // DB unavailable — render nav without mega-menu
@@ -62,13 +67,13 @@ export async function Header() {
         {/* Right slot */}
         <div className="flex items-center gap-2">
           {/* Global search — desktop */}
-          <form action="/catalog" className="relative hidden lg:block" role="search">
+          <form action={localePath(locale, "/catalog")} className="relative hidden lg:block" role="search">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-header-muted" />
             <input
               type="text"
               name="search"
-              placeholder="Поиск запчастей..."
-              aria-label="Поиск запчастей"
+              placeholder={t.header.searchPlaceholder}
+              aria-label={t.header.searchLabel}
               className="h-9 w-56 rounded-lg border border-white/15 bg-white/10 pl-9 pr-3 text-sm text-header-foreground outline-none transition-colors placeholder:text-header-muted focus:border-white/30 focus:bg-white/15"
             />
           </form>
@@ -84,8 +89,10 @@ export async function Header() {
             WhatsApp
           </a>
 
+          <LanguageSwitcher />
+
           {/* Mobile hamburger */}
-          <MobileNav categories={categories} />
+          <MobileNav categories={categories} whatsappUrl={getWhatsAppUrl()} />
         </div>
       </div>
     </header>

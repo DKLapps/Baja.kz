@@ -13,7 +13,7 @@ export function LandingContent({
   items,
   itemsTitle,
   faq,
-  faqTitle = "Частые вопросы",
+  faqTitle,
 }: {
   title: string;
   paragraphs: string[];

@@ -1,3 +1,5 @@
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 type Compatibility = {
   id: string;
   brand: { name: string };
@@ -10,6 +12,7 @@ type Compatibility = {
 
 type CompatibilityTableProps = {
   compatibilities: Compatibility[];
+  locale: Locale;
 };
 
 function formatYears(yearFrom: number | null, yearTo: number | null): string {
@@ -19,11 +22,12 @@ function formatYears(yearFrom: number | null, yearTo: number | null): string {
   return `\u2014${yearTo}`;
 }
 
-export function CompatibilityTable({ compatibilities }: CompatibilityTableProps) {
+export function CompatibilityTable({ compatibilities, locale }: CompatibilityTableProps) {
+  const t = getDictionary(locale).product;
   if (compatibilities.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Информация о совместимости пока не добавлена.
+        {t.noCompatibility}
       </p>
     );
   }
@@ -33,11 +37,11 @@ export function CompatibilityTable({ compatibilities }: CompatibilityTableProps)
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left">
-            <th className="pb-3 pr-4 font-semibold">Марка</th>
-            <th className="pb-3 pr-4 font-semibold">Модель</th>
-            <th className="pb-3 pr-4 font-semibold">Поколение</th>
-            <th className="pb-3 pr-4 font-semibold">Годы</th>
-            <th className="pb-3 font-semibold">Примечания</th>
+            <th className="pb-3 pr-4 font-semibold">{t.make}</th>
+            <th className="pb-3 pr-4 font-semibold">{t.model}</th>
+            <th className="pb-3 pr-4 font-semibold">{t.generation}</th>
+            <th className="pb-3 pr-4 font-semibold">{t.years}</th>
+            <th className="pb-3 font-semibold">{t.notes}</th>
           </tr>
         </thead>
         <tbody>

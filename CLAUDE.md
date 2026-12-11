@@ -1,6 +1,6 @@
 # AutoParts4x4
 
-Auto parts catalog for US pickups/SUVs targeting Kazakhstan market. Russian-language content, lead generation via WhatsApp.
+Auto parts catalog for US pickups/SUVs targeting Kazakhstan market. Russian-language content (Kazakh and English versions under /kk, /en), lead generation via WhatsApp.
 
 ## Commands
 
@@ -60,7 +60,7 @@ npx tsx scripts/merge-duplicate-products.ts --apply # Merge products the sheet l
 ## Architecture
 
 ```
-app/(public)/          # Public pages (catalog, product, blog, model pages)
+app/[lang]/            # Public pages (catalog, product, blog, model pages) per language; root layout with <html lang>
 app/admin/             # Admin CMS (products, categories, models, blog)
 app/api/               # API routes
 components/            # UI components (catalog/, product/, admin/, blocks/, ui/)
@@ -86,7 +86,8 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 - **Pricing**: `priceType: "fixed" | "on_request"`. Currency is USD.
 - **Vehicle compatibility**: Product → ProductCompatibility → Brand/Model/Generation
 - **Images**: External URLs from manufacturer sites, rendered via `productImageSrc()` (forces https). `next.config.ts` allows all HTTPS hosts, AVIF/WebP, 30-day optimizer cache. Model renders are `/public/images/models/{slug}.webp` (+ `thumbs/`). Product cards use `productCardSelect` (`server/queries/products.ts`) — never `include:` full products into listings.
-- **Admin chrome split**: `app/(public)/layout.tsx` renders Header/Footer/WhatsAppButton. Root `app/layout.tsx` holds only html/body + analytics. `app/admin/layout.tsx` has its own sidebar + mobile burger — never wrap admin in public chrome.
+- **Admin chrome split**: there is no `app/layout.tsx`; two root layouts. `app/[lang]/layout.tsx` renders html/body, analytics, Header/Footer/WhatsAppButton. `app/admin/layout.tsx` (html lang=ru, noindex) wraps `components/admin/admin-shell.tsx` with its own sidebar + mobile burger — never wrap admin in public chrome.
+- **Languages (ru/kk/en)**: Russian is the default and keeps unprefixed URLs — `next.config.ts` rewrites `/x` → `/ru/x` (afterFiles) and 308-redirects `/ru/x` → `/x`; Kazakh and English live under `/kk/…`, `/en/…`. Paths in code are written as Russian paths: server components take `locale` and use `localePath(locale, path)` / `getDictionary(locale)` (`lib/i18n/`); client components use `useI18n()` (`t`, `href()`) and `Link` from `components/i18n/link.tsx`, never `next/link` on public pages. UI strings live in `lib/i18n/dictionaries/{ru,kk,en}.ts` (ru is the type source); category names in `lib/i18n/names.ts`; static page texts in `lib/content/pages/`; landing copy translations in `lib/content/*-content.{kk,en}.ts`. Products and blog posts carry kk/en text in the nullable `translations` JSON column (`lib/i18n/translations.ts`), written by `scripts/apply-translations.ts` from `scripts/data/translations/*.json` (workflow task `translations`). A kk/en page whose content is not translated yet is `noindex,follow`, has no hreflang, and stays out of the sitemap — pages compute `available` locales and pass it to `localeAlternates()`; `app/sitemap.ts` mirrors the same rules. Child `generateStaticParams` prerender only `ru`; kk/en render on demand (ISR).
 - **Admin design tokens**: Admin uses dark theme via `bg-background | bg-card | bg-muted/40 | bg-sidebar`, `text-foreground | text-muted-foreground | text-primary`, `bg-destructive/10 border-destructive/40 text-destructive` for errors, `border-input` + `accent-primary` for form controls. Never hardcode `bg-gray-*`, `text-gray-*`, `bg-yellow-*`, etc.
 - **Admin tables dual layout**: Each list page renders `md:hidden` cards + `hidden md:block` table. Client-side row `onClick` opens edit; checks `target.closest('button, a, input, select, label')` to ignore clicks on interactive children.
 
@@ -127,8 +128,8 @@ NEXT_PUBLIC_META_PIXEL_ID # Meta Pixel (optional)
 GOOGLE_SITE_VERIFICATION  # Search Console HTML-tag token (optional; NEXT_GOOGLE_SITE_VERIFICATION — the name set on Vercel — and NEXT_PUBLIC_… also read)
 YANDEX_VERIFICATION       # Yandex.Webmaster token (optional; NEXT_PUBLIC_YANDEX_VERIFICATION also read)
 FIRECRAWL_API_KEY         # fix-product-images.ts fallback for 403 sites (optional)
-# Vercel Speed Insights (<SpeedInsights/> in app/layout.tsx) needs no env var — enable it in the Vercel project
-# Vercel Web Analytics (<Analytics/> in app/(public)/layout.tsx, admin excluded) needs no env var — enable "Web Analytics" in the Vercel project
+# Vercel Speed Insights (<SpeedInsights/> in app/[lang]/layout.tsx) needs no env var — enable it in the Vercel project
+# Vercel Web Analytics (<Analytics/> in app/[lang]/layout.tsx, admin excluded) needs no env var — enable "Web Analytics" in the Vercel project
 ADMIN_EMAIL               # Admin login email (optional, defaults to admin@baja.kz)
 ADMIN_PASSWORD            # Admin login password — REQUIRED in production
 ADMIN_JWT_SECRET          # Admin session signing key, 32+ random chars (openssl rand -base64 32) — REQUIRED in production

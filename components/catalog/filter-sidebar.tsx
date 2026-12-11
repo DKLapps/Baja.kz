@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, X, Search, Check, Loader2 } from "lucide-react";
 import type { AvailableFilters } from "@/server/queries/products";
+import { useI18n } from "@/components/i18n/locale-provider";
 
 type FilterOption = {
   slug: string;
@@ -36,6 +37,7 @@ function serializeSlugs(slugs: string[]): string {
 
 function useFilterLogic() {
   const router = useRouter();
+  const { href } = useI18n();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
@@ -56,10 +58,10 @@ function useFilterLogic() {
       params.delete("page");
       const qs = params.toString();
       startTransition(() => {
-        router.push(qs ? `/catalog?${qs}` : "/catalog");
+        router.push(href(qs ? `/catalog?${qs}` : "/catalog"));
       });
     },
-    [router, searchParams, startTransition]
+    [router, searchParams, startTransition, href]
   );
 
   const updateSearch = useCallback(
@@ -73,10 +75,10 @@ function useFilterLogic() {
       params.delete("page");
       const qs = params.toString();
       startTransition(() => {
-        router.push(qs ? `/catalog?${qs}` : "/catalog");
+        router.push(href(qs ? `/catalog?${qs}` : "/catalog"));
       });
     },
-    [router, searchParams, startTransition]
+    [router, searchParams, startTransition, href]
   );
 
   /** Toggle a slug in a multi-select set */
@@ -92,9 +94,9 @@ function useFilterLogic() {
 
   const clearAllFilters = useCallback(() => {
     startTransition(() => {
-      router.push("/catalog");
+      router.push(href("/catalog"));
     });
-  }, [router, startTransition]);
+  }, [router, startTransition, href]);
 
   const hasFilters =
     currentModels.length > 0 ||
@@ -281,6 +283,7 @@ function MobileFilters({
   productBrands,
   availableFilters,
 }: FilterSidebarProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const {
     currentModels,
@@ -322,7 +325,7 @@ function MobileFilters({
         className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted active:bg-muted"
       >
         <SlidersHorizontal className="size-4" />
-        Фильтры
+        {t.catalog.filters}
         {activeCount > 0 && (
           <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
             {activeCount}
@@ -334,10 +337,10 @@ function MobileFilters({
       {open && (
         <div className="fixed inset-0 z-[100] flex flex-col bg-background">
           <div className="flex h-14 items-center justify-between border-b border-border px-4">
-            <h2 className="text-lg font-bold">Фильтры</h2>
+            <h2 className="text-lg font-bold">{t.catalog.filters}</h2>
             <button
               onClick={() => setOpen(false)}
-              aria-label="Закрыть фильтры"
+              aria-label={t.catalog.closeFilters}
               className="flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-muted"
             >
               <X className="size-5" />
@@ -347,11 +350,11 @@ function MobileFilters({
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             <div className="space-y-6">
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Поиск</h3>
+                <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{t.catalog.search}</h3>
                 <form onSubmit={handleSubmit} className="relative">
                   <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Название запчасти..."
+                    placeholder={t.catalog.searchPlaceholderMobile}
                     value={searchInput}
                     onChange={(e) => handleChange(e.target.value)}
                     className="h-11 pl-10 text-base"
@@ -360,27 +363,27 @@ function MobileFilters({
               </div>
 
               <FilterChips
-                title="Модель"
+                title={t.catalog.model}
                 options={modelOptions}
                 activeSlugs={currentModels}
                 onToggle={(slug) => toggleSlug("model", currentModels, slug)}
               />
               <FilterChips
-                title="Категория"
+                title={t.catalog.category}
                 options={categoryOptions}
                 activeSlugs={currentCategories}
                 onToggle={(slug) => toggleSlug("category", currentCategories, slug)}
               />
               {subcategoryOptions.length > 0 && (
                 <FilterChips
-                  title="Подкатегория"
+                  title={t.catalog.subcategory}
                   options={subcategoryOptions}
                   activeSlugs={currentSubcategories}
                   onToggle={(slug) => toggleSlug("subcategory", currentSubcategories, slug)}
                 />
               )}
               <FilterChips
-                title="Бренд"
+                title={t.catalog.brand}
                 options={brandOptions}
                 activeSlugs={currentBrands}
                 onToggle={(slug) => toggleSlug("brand", currentBrands, slug)}
@@ -395,14 +398,14 @@ function MobileFilters({
                 className="h-12 flex-1 rounded-xl text-base"
                 onClick={() => { clearAllFilters(); setOpen(false); }}
               >
-                Сбросить
+                {t.catalog.reset}
               </Button>
             )}
             <Button
               className="h-12 flex-1 rounded-xl text-base"
               onClick={() => setOpen(false)}
             >
-              Показать результаты
+              {t.catalog.showResults}
             </Button>
           </div>
         </div>
@@ -414,6 +417,7 @@ function MobileFilters({
 // ─── Main export ────────────────────────────────────────────────────────────
 
 export function FilterSidebar(props: FilterSidebarProps) {
+  const { t } = useI18n();
   const {
     currentModels,
     currentCategories,
@@ -443,7 +447,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto rounded-xl border border-border bg-card p-4">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold">Фильтры</h2>
+            <h2 className="text-base font-semibold">{t.catalog.filters}</h2>
             {isPending && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
           </div>
 
@@ -451,7 +455,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
             <form onSubmit={handleSubmit} className="relative">
               <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Поиск..."
+                placeholder={t.catalog.searchPlaceholder}
                 value={searchInput}
                 onChange={(e) => handleChange(e.target.value)}
                 className="h-9 pl-8 text-sm"
@@ -465,32 +469,32 @@ export function FilterSidebar(props: FilterSidebarProps) {
                 className="w-full text-xs text-muted-foreground"
                 onClick={clearAllFilters}
               >
-                Сбросить все фильтры
+                {t.catalog.resetAllFilters}
               </Button>
             )}
 
             <FilterSection
-              title="Модель"
+              title={t.catalog.model}
               options={modelOptions}
               activeSlugs={currentModels}
               onToggle={(slug) => toggleSlug("model", currentModels, slug)}
             />
             <FilterSection
-              title="Категория"
+              title={t.catalog.category}
               options={categoryOptions}
               activeSlugs={currentCategories}
               onToggle={(slug) => toggleSlug("category", currentCategories, slug)}
             />
             {subcategoryOptions.length > 0 && (
               <FilterSection
-                title="Подкатегория"
+                title={t.catalog.subcategory}
                 options={subcategoryOptions}
                 activeSlugs={currentSubcategories}
                 onToggle={(slug) => toggleSlug("subcategory", currentSubcategories, slug)}
               />
             )}
             <FilterSection
-              title="Бренд"
+              title={t.catalog.brand}
               options={brandOptions}
               activeSlugs={currentBrands}
               onToggle={(slug) => toggleSlug("brand", currentBrands, slug)}

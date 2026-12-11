@@ -1,3 +1,7 @@
+import type { Locale } from "@/lib/i18n/config";
+import { MODEL_CONTENT_KK } from "@/lib/content/model-content.kk";
+import { MODEL_CONTENT_EN } from "@/lib/content/model-content.en";
+
 export type ModelContent = {
   /** 2–3 paragraphs, 150–250 words total */
   intro: string[];
@@ -674,6 +678,12 @@ export const MODEL_CONTENT: Record<string, ModelContent> = {
   },
 };
 
-export function getModelContent(slug: string): ModelContent | null {
-  return MODEL_CONTENT[slug] ?? null;
+/**
+ * Landing copy in the page language; kk/en translations live in
+ * lib/content/model-content.{kk,en}.ts. null when this slug has no copy in
+ * that language — its page there stays out of the index.
+ */
+export function getModelContent(slug: string, locale: Locale = "ru"): ModelContent | null {
+  const byLocale: Record<Locale, Record<string, ModelContent>> = { ru: MODEL_CONTENT, kk: MODEL_CONTENT_KK, en: MODEL_CONTENT_EN };
+  return byLocale[locale][slug] ?? null;
 }

@@ -2,12 +2,15 @@
 
 import { useRouter, usePathname } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
+import { stripLocale } from "@/lib/i18n/config";
+import { useI18n } from "@/components/i18n/locale-provider";
 
 export function MobileBackButton() {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
 
-  const isHome = pathname === "/";
+  const isHome = stripLocale(pathname || "/") === "/";
 
   // Always render a size-10 box to keep the logo centered;
   // on homepage it's an invisible spacer
@@ -18,7 +21,7 @@ export function MobileBackButton() {
   return (
     <button
       onClick={() => router.back()}
-      aria-label="Назад"
+      aria-label={t.common.back}
       className="flex size-10 items-center justify-center rounded-lg text-header-foreground transition-colors hover:bg-white/10 md:hidden"
     >
       <ChevronLeft className="size-5" />
