@@ -17,12 +17,21 @@ function parseNum(s: string): number {
   return parseFloat(s.replace(",", "."));
 }
 
-function fmt(n: number): string {
-  return (Math.round(n * 10) / 10).toString().replace(".", ",");
-}
+import type { Locale } from "./i18n/config";
 
-export function withMetric(text: string): string {
+const UNITS: Record<Locale, { cm: string; kg: string; m: string; comma: boolean }> = {
+  ru: { cm: "см", kg: "кг", m: "м", comma: true },
+  kk: { cm: "см", kg: "кг", m: "м", comma: true },
+  en: { cm: "cm", kg: "kg", m: "m", comma: false },
+};
+
+export function withMetric(text: string, locale: Locale = "ru"): string {
   if (!text) return text;
+  const u = UNITS[locale];
+  const fmt = (n: number): string => {
+    const s = (Math.round(n * 10) / 10).toString();
+    return u.comma ? s.replace(".", ",") : s;
+  };
 
   // Inches: number / fraction / range, followed by " ″ in inch inches
   const inches = new RegExp(
@@ -32,21 +41,21 @@ export function withMetric(text: string): string {
   let out = text.replace(inches, (match, v1: string, v2?: string) => {
     const cm1 = parseNum(v1) * 2.54;
     const metric = v2
-      ? `${fmt(cm1)}–${fmt(parseNum(v2) * 2.54)} см`
-      : `${fmt(cm1)} см`;
+      ? `${fmt(cm1)}–${fmt(parseNum(v2) * 2.54)} ${u.cm}`
+      : `${fmt(cm1)} ${u.cm}`;
     return `${match} (${metric})`;
   });
 
   // Pounds → kilograms
   out = out.replace(
     new RegExp(`(${NUM})\\s*(?:lbs?|pounds?)\\b`, "gi"),
-    (match, v: string) => `${match} (${fmt(parseNum(v) * 0.4536)} кг)`
+    (match, v: string) => `${match} (${fmt(parseNum(v) * 0.4536)} ${u.kg})`
   );
 
   // Feet → meters (word form only, to avoid clashing with the inch ' mark)
   out = out.replace(
     new RegExp(`(${NUM})\\s*(?:ft|feet|foot)\\b`, "gi"),
-    (match, v: string) => `${match} (${fmt(parseNum(v) * 0.3048)} м)`
+    (match, v: string) => `${match} (${fmt(parseNum(v) * 0.3048)} ${u.m})`
   );
 
   return out;

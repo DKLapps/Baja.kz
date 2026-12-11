@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { ProductCard } from "@/components/product/product-card";
@@ -30,6 +31,7 @@ export function ProductGridInfinite({
   initialPage = 1,
   totalPages,
 }: ProductGridInfiniteProps) {
+  const { t, locale, href } = useI18n();
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [page, setPage] = useState(initialPage);
@@ -94,11 +96,9 @@ export function ProductGridInfinite({
             d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
           />
         </svg>
-        <h3 className="mt-4 text-lg font-semibold">Товары не найдены</h3>
+        <h3 className="mt-4 text-lg font-semibold">{t.catalog.notFound}</h3>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          {hasFilters
-            ? "Попробуйте изменить параметры фильтрации или сбросить фильтры"
-            : "В каталоге пока нет товаров"}
+          {hasFilters ? t.catalog.notFoundHint : t.catalog.empty}
         </p>
       </div>
     );
@@ -106,23 +106,23 @@ export function ProductGridInfinite({
 
   return (
     <div>
-      <h2 className="sr-only">Список товаров</h2>
+      <h2 className="sr-only">{t.catalog.productList}</h2>
       {initialPage > 1 && (
         <Link
           href={pageHref(searchParams, initialPage - 1)}
           className="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground"
         >
-          ← Предыдущая страница
+          ← {t.catalog.prevPage}
         </Link>
       )}
       <div
         className="grid grid-cols-2 gap-3 lg:grid-cols-3"
         role="list"
-        aria-label="Список товаров"
+        aria-label={t.catalog.productList}
       >
         {products.map((product, i) => (
           <div key={`${product.slug}-${i}`} role="listitem">
-            <ProductCard product={product} priority={i < 2} />
+            <ProductCard product={product} priority={i < 2} locale={locale} />
           </div>
         ))}
       </div>
@@ -135,14 +135,14 @@ export function ProductGridInfinite({
             // A real link to the next page keeps every product crawlable;
             // with JS it appends the next page in place instead.
             <a
-              href={pageHref(searchParams, page + 1)}
+              href={href(pageHref(searchParams, page + 1))}
               onClick={(e) => {
                 e.preventDefault();
                 loadMore();
               }}
               className="rounded-xl border border-border bg-card px-6 py-2.5 text-sm font-semibold transition-colors hover:border-accent hover:bg-muted"
             >
-              Показать ещё
+              {t.catalog.showMore}
             </a>
           )}
         </div>

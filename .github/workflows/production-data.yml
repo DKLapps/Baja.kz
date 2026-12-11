@@ -12,6 +12,8 @@
 #                 reported "broken" — review the report before ticking apply.
 # images-reviewed writes scripts/data/image-report-prod.json, a report computed
 #                 where those sites load; products changed since are skipped.
+# translations    writes kk/en translations of products and blog posts
+#                 (scripts/data/translations/*.json) into their translations column.
 # duplicates      merges products the old sheet listed several times
 #                 (scripts/data/merged-products.json): copies are unpublished.
 name: Production data
@@ -31,6 +33,7 @@ on:
           - images
           - images-reviewed
           - duplicates
+          - translations
       apply:
         description: Write to the database (unticked = dry run)
         type: boolean
@@ -81,6 +84,10 @@ jobs:
         run: |
           npx tsx scripts/apply-descriptions-ru.ts $APPLY_FLAG
           npx tsx scripts/apply-product-content.ts $APPLY_FLAG
+
+      - name: Kazakh/English translations (scripts/data/translations)
+        if: inputs.task == 'all' || inputs.task == 'translations'
+        run: npx tsx scripts/apply-translations.ts $APPLY_FLAG
 
       - name: Merge duplicate products
         if: inputs.task == 'all' || inputs.task == 'duplicates'

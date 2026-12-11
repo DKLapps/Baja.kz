@@ -1,3 +1,7 @@
+import type { Locale } from "@/lib/i18n/config";
+import { CATEGORY_CONTENT_KK } from "@/lib/content/category-content.kk";
+import { CATEGORY_CONTENT_EN } from "@/lib/content/category-content.en";
+
 /**
  * SEO copy for category landing pages (/catalog?category={slug}).
  *
@@ -115,6 +119,12 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
   },
 };
 
-export function getCategoryContent(slug: string): CategoryContent | null {
-  return CATEGORY_CONTENT[slug] ?? null;
+/**
+ * Landing copy in the page language; kk/en translations live in
+ * lib/content/category-content.{kk,en}.ts. null when this slug has no copy in
+ * that language — its page there stays out of the index.
+ */
+export function getCategoryContent(slug: string, locale: Locale = "ru"): CategoryContent | null {
+  const byLocale: Record<Locale, Record<string, CategoryContent>> = { ru: CATEGORY_CONTENT, kk: CATEGORY_CONTENT_KK, en: CATEGORY_CONTENT_EN };
+  return byLocale[locale][slug] ?? null;
 }

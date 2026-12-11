@@ -6,6 +6,8 @@ import Image from "next/image";
 import { Package, ChevronLeft, ChevronRight, Expand } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { productImageSrc } from "@/lib/images";
+import { useI18n } from "@/components/i18n/locale-provider";
+import { fmt } from "@/lib/i18n/format";
 
 // Lightbox JS/CSS is only needed after the first tap on the photo.
 const ProductLightbox = dynamic(() => import("./product-lightbox"), { ssr: false });
@@ -22,6 +24,7 @@ type ProductGalleryProps = {
 };
 
 export function ProductGallery({ images, productName }: ProductGalleryProps) {
+  const { t } = useI18n();
   const [activeIndex, setActiveIndex] = useState(0);
   const [open, setOpen] = useState(false);
   // Mount the lightbox on first open only, then keep it for close animations
@@ -34,7 +37,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
       <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-border bg-muted">
         <div className="flex flex-col items-center gap-2 text-muted-foreground">
           <Package className="size-16" strokeWidth={1} />
-          <span className="text-sm">Нет изображений</span>
+          <span className="text-sm">{t.product.noImages}</span>
         </div>
       </div>
     );
@@ -95,7 +98,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           <>
             <button
               type="button"
-              aria-label="Предыдущее фото"
+              aria-label={t.product.prevPhoto}
               onClick={(e) => {
                 e.stopPropagation();
                 go(-1);
@@ -106,7 +109,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             </button>
             <button
               type="button"
-              aria-label="Следующее фото"
+              aria-label={t.product.nextPhoto}
               onClick={(e) => {
                 e.stopPropagation();
                 go(1);
@@ -129,7 +132,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             <button
               key={img.id}
               type="button"
-              aria-label={`Фото ${i + 1}`}
+              aria-label={fmt(t.product.photo, { n: i + 1 })}
               aria-current={i === activeIndex}
               onClick={() => setActiveIndex(i)}
               className={cn(

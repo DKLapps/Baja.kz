@@ -1,7 +1,9 @@
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 interface ModelHeroProps {
   displayName: string;
@@ -10,6 +12,7 @@ interface ModelHeroProps {
   yearTo?: number | null;
   firstCategorySlug?: string;
   modelSlug: string;
+  locale: Locale;
 }
 
 export function ModelHero({
@@ -19,6 +22,7 @@ export function ModelHero({
   yearTo,
   firstCategorySlug,
   modelSlug,
+  locale,
 }: ModelHeroProps) {
   const yearRange =
     yearFrom && yearTo
@@ -76,7 +80,7 @@ export function ModelHero({
 
         <div className="mt-8">
           <Button size="lg" className="gap-2" render={<Link href={ctaHref} />}>
-            Смотреть детали
+            {getDictionary(locale).modelPage.viewParts}
             <svg
               className="size-4"
               fill="none"

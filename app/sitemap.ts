@@ -3,7 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { visiblePostsWhere } from "@/server/queries/blog";
 import { getDuplicateProductCanonicals } from "@/server/queries/products";
 import { getModelContent } from "@/lib/model-content";
+import { getBrandCopy } from "@/lib/brand-content";
+import { getCategoryContent } from "@/lib/category-content";
 import { absoluteUrl } from "@/lib/metadata";
+import { HREFLANG, LOCALES, localePath, type Locale } from "@/lib/i18n/config";
+import { blogPostTranslated, productTranslated } from "@/lib/i18n/translations";
 import { productImageSrc } from "@/lib/images";
 
 /**
@@ -23,6 +27,28 @@ function sitemapImageUrl(url: string): string {
 export const revalidate = 3600;
 
 type Entry = MetadataRoute.Sitemap[number];
+
+/**
+ * One entry per language the page is translated into (`available`, as the
+ * page's own hreflang uses), each listing the others as alternates.
+ * kk/en versions of untranslated pages are noindex and stay out.
+ */
+function localized(
+  path: string,
+  available: readonly Locale[],
+  entry: Omit<Entry, "url" | "alternates">
+): MetadataRoute.Sitemap {
+  const languages =
+    available.length > 1
+      ? Object.fromEntries(available.map((l) => [HREFLANG[l], absoluteUrl(localePath(l, path))]))
+      : undefined;
+  return available.map((l) => ({
+    ...entry,
+    url: absoluteUrl(localePath(l, path)),
+    ...(languages && { alternates: { languages } }),
+  }));
+}
+
 
 const STATIC_PAGES: { path: string; changeFrequency: Entry["changeFrequency"]; priority: number }[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
@@ -44,12 +70,14 @@ const STATIC_PAGES: { path: string; changeFrequency: Entry["changeFrequency"]; p
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const staticEntries: MetadataRoute.Sitemap = STATIC_PAGES.map((p) => ({
-    url: absoluteUrl(p.path),
-    lastModified: now,
-    changeFrequency: p.changeFrequency,
-    priority: p.priority,
-  }));
+  // Static pages and the home page are fully translated (dictionaries + lib/content/pages)
+  const staticEntries: MetadataRoute.Sitemap = STATIC_PAGES.flatMap((p) =>
+    localized(p.path, LOCALES, {
+      lastModified: now,
+      changeFrequency: p.changeFrequency,
+      priority: p.priority,
+    })
+  );
 
   try {
     const [products, categories, productBrands, modelCategoryPairs, blogPosts, models, duplicates] =
@@ -59,6 +87,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           select: {
             slug: true,
             updatedAt: true,
+            description: true,
+            shortDescription: true,
+            translations: true,
             images: { orderBy: { sortOrder: "asc" }, take: 3, select: { url: true } },
           },
           orderBy: { updatedAt: "desc" },
@@ -84,7 +115,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }),
         prisma.blogPost.findMany({
           where: visiblePostsWhere(),
-          select: { slug: true, updatedAt: true },
+          select: { slug: true, updatedAt: true, translations: true },
         }),
         prisma.model.findMany({ where: { isPublished: true }, select: { slug: true } }),
         getDuplicateProductCanonicals(),
@@ -107,57 +138,74 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!modelLastMod.has(m.slug) && getModelContent(m.slug)) modelLastMod.set(m.slug, latestProductUpdate);
     }
 
-    const modelEntries: MetadataRoute.Sitemap = [...modelLastMod].map(([slug, lastModified]) => ({
-      url: absoluteUrl(`/${slug}`),
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
+    // kk/en model landings (and their category pages) need translated copy
+    const modelLanguages = (slug: string) =>
+      LOCALES.filter((l) => l === "ru" || !!getModelContent(slug, l));
 
-    const comboEntries: MetadataRoute.Sitemap = [...comboLastMod].map(([path, lastModified]) => ({
-      url: absoluteUrl(`/${path}`),
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    }));
+    const modelEntries: MetadataRoute.Sitemap = [...modelLastMod].flatMap(([slug, lastModified]) =>
+      localized(`/${slug}`, modelLanguages(slug), { lastModified, changeFrequency: "weekly", priority: 0.8 })
+    );
 
-    const categoryEntries: MetadataRoute.Sitemap = categories.map((c) => ({
-      url: absoluteUrl(`/catalog?category=${c.slug}`),
-      lastModified: latestProductUpdate,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
+    const comboEntries: MetadataRoute.Sitemap = [...comboLastMod].flatMap(([path, lastModified]) =>
+      localized(`/${path}`, modelLanguages(path.split("/")[0]), {
+        lastModified,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      })
+    );
 
-    const brandEntries: MetadataRoute.Sitemap = productBrands.map((b) => ({
-      url: absoluteUrl(`/brand/${b.slug}`),
-      lastModified: latestProductUpdate,
-      changeFrequency: "weekly",
-      priority: 0.6,
-    }));
+    const categoryEntries: MetadataRoute.Sitemap = categories.flatMap((c) =>
+      localized(
+        `/catalog?category=${c.slug}`,
+        LOCALES.filter((l) => l === "ru" || !!getCategoryContent(c.slug, l)),
+        { lastModified: latestProductUpdate, changeFrequency: "weekly", priority: 0.8 }
+      )
+    );
+
+    const brandEntries: MetadataRoute.Sitemap = productBrands.flatMap((b) =>
+      localized(
+        `/brand/${b.slug}`,
+        LOCALES.filter((l) => l === "ru" || !!getBrandCopy(b.slug, l)),
+        { lastModified: latestProductUpdate, changeFrequency: "weekly", priority: 0.6 }
+      )
+    );
 
     // copies of another product's page are left to their canonical slug
-    const productEntries: MetadataRoute.Sitemap = products.filter((p) => !duplicates[p.slug]).map((p) => ({
-      url: absoluteUrl(`/product/${p.slug}`),
-      lastModified: p.updatedAt,
-      changeFrequency: "weekly",
-      priority: 0.6,
-      ...(p.images.length > 0 && { images: p.images.map((i) => sitemapImageUrl(i.url)) }),
-    }));
+    const productEntries: MetadataRoute.Sitemap = products
+      .filter((p) => !duplicates[p.slug])
+      .flatMap((p) =>
+        localized(
+          `/product/${p.slug}`,
+          LOCALES.filter((l) => productTranslated(p, l)),
+          {
+            lastModified: p.updatedAt,
+            changeFrequency: "weekly",
+            priority: 0.6,
+            ...(p.images.length > 0 && { images: p.images.map((i) => sitemapImageUrl(i.url)) }),
+          }
+        )
+      );
 
-    const blogEntries: MetadataRoute.Sitemap = blogPosts.map((post) => ({
-      url: absoluteUrl(`/blog/${post.slug}`),
-      lastModified: post.updatedAt,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    }));
+    const blogEntries: MetadataRoute.Sitemap = blogPosts.flatMap((post) =>
+      localized(
+        `/blog/${post.slug}`,
+        LOCALES.filter((l) => blogPostTranslated(post, l)),
+        { lastModified: post.updatedAt, changeFrequency: "monthly", priority: 0.5 }
+      )
+    );
 
     if (blogPosts.length > 0) {
-      staticEntries.push({
-        url: absoluteUrl("/blog"),
-        lastModified: blogPosts.reduce((d, p) => (p.updatedAt > d ? p.updatedAt : d), blogPosts[0].updatedAt),
-        changeFrequency: "weekly",
-        priority: 0.5,
-      });
+      staticEntries.push(
+        ...localized(
+          "/blog",
+          LOCALES.filter((l) => blogPosts.some((p) => blogPostTranslated(p, l))),
+          {
+            lastModified: blogPosts.reduce((d, p) => (p.updatedAt > d ? p.updatedAt : d), blogPosts[0].updatedAt),
+            changeFrequency: "weekly",
+            priority: 0.5,
+          }
+        )
+      );
     }
 
     return [

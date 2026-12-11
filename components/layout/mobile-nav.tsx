@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import { useI18n } from "@/components/i18n/locale-provider";
+import { LanguageSwitcher } from "./language-switcher";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, X, Phone, ChevronRight, ChevronDown, ShoppingBag, Truck, Info, MessageCircle, Search } from "lucide-react";
 import { NAV_LINKS } from "@/lib/constants";
-import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 const MODEL_LINKS = [
   { label: "Ford Raptor", href: "/catalog?model=ford-raptor" },
@@ -31,7 +32,9 @@ type NavCategory = {
   subcategories: { slug: string; name: string }[];
 };
 
-export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
+// whatsappUrl comes from the server: WHATSAPP_PHONE is not exposed to the browser
+export function MobileNav({ categories = [], whatsappUrl }: { categories?: NavCategory[]; whatsappUrl: string }) {
+  const { t, href } = useI18n();
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const pathname = usePathname();
@@ -59,7 +62,7 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
     <div className="md:hidden">
       <button
         onClick={() => setOpen(true)}
-        aria-label="Открыть меню"
+        aria-label={t.header.openMenu}
         className="flex size-10 items-center justify-center rounded-lg text-header-foreground transition-colors hover:bg-white/10"
       >
         <Menu className="size-5" />
@@ -79,7 +82,7 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
             />
             <button
               onClick={() => setOpen(false)}
-              aria-label="Закрыть меню"
+              aria-label={t.header.closeMenu}
               className="flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-muted"
             >
               <X className="size-5" />
@@ -90,12 +93,13 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
           <nav className="flex-1 overflow-y-auto overscroll-contain">
             {/* Search */}
             <div className="px-4 pt-3 pb-1">
-              <form action="/catalog" className="relative">
+              <form action={href("/catalog")} className="relative">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   name="search"
-                  placeholder="Поиск запчастей..."
+                  placeholder={t.header.searchPlaceholder}
+                  aria-label={t.header.searchLabel}
                   className="h-11 w-full rounded-xl border border-border bg-muted/50 pl-10 pr-4 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-1 focus:ring-accent"
                 />
               </form>
@@ -112,7 +116,7 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
                   <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                     {NAV_ICONS[link.href] || <ShoppingBag className="size-5" />}
                   </span>
-                  <span className="flex-1">{link.label}</span>
+                  <span className="flex-1">{t.nav[link.key]}</span>
                   <ChevronRight className="size-4 text-muted-foreground" />
                 </Link>
               ))}
@@ -125,7 +129,7 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
             {categories.length > 0 && (
               <div className="px-2">
                 <h3 className="mb-1 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Категории
+                  {t.header.categories}
                 </h3>
                 {categories.map((cat) => {
                   const isOpen = expanded === cat.slug;
@@ -144,7 +148,7 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
                             type="button"
                             onClick={() => setExpanded(isOpen ? null : cat.slug)}
                             aria-expanded={isOpen}
-                            aria-label={isOpen ? "Свернуть" : "Развернуть"}
+                            aria-label={isOpen ? t.common.collapse : t.common.expand}
                             className="flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted"
                           >
                             <ChevronDown
@@ -180,7 +184,7 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
             {/* Popular models */}
             <div className="px-4">
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Популярные модели
+                {t.header.popularModels}
               </h3>
               <div className="grid grid-cols-2 gap-2">
                 {MODEL_LINKS.map((link: typeof MODEL_LINKS[number]) => (
@@ -197,18 +201,26 @@ export function MobileNav({ categories = [] }: { categories?: NavCategory[] }) {
 
             {/* Divider */}
             <div className="mx-4 my-3 border-t border-border" />
+
+            {/* Language */}
+            <div className="px-4 pb-3">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t.header.language}
+              </h3>
+              <LanguageSwitcher variant="menu" />
+            </div>
           </nav>
 
           {/* Sticky bottom CTA */}
           <div className="border-t border-border bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <a
-              href={getWhatsAppUrl()}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-accent py-4 text-base font-semibold text-accent-foreground transition-colors hover:bg-accent/90 active:bg-accent/80"
             >
               <Phone className="size-5" />
-              Написать в WhatsApp
+              {t.common.writeWhatsApp}
             </a>
           </div>
         </div>

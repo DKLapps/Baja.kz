@@ -20,8 +20,28 @@ const nextConfig: NextConfig = {
   // only for Next's built-in bot list (it lacks e.g. TelegramBot, which builds
   // the link previews customers share). Pages are ISR-cached, so it is free.
   htmlLimitedBots: /.*/,
+  // Russian is the default language and keeps its unprefixed URLs: /catalog
+  // is served by app/[lang] as /ru/catalog. Kazakh and English live under
+  // /kk/… and /en/…. afterFiles runs after static files and app routes
+  // (sitemap.xml, robots.txt, icon.svg, api, admin) but before [lang].
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [
+        { source: "/", destination: "/ru" },
+        {
+          source: "/:path((?!kk(?:/|$)|en(?:/|$)|ru(?:/|$)|admin(?:/|$)|api/|_next/|_vercel/).+)",
+          destination: "/ru/:path",
+        },
+      ],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
+      // /ru/… is only the internal path of the Russian pages
+      { source: "/ru", destination: "/", permanent: true },
+      { source: "/ru/:path*", destination: "/:path*", permanent: true },
       // The project's default Vercel domain serves the production site too;
       // Google picked it over www.baja.kz as a canonical
       {

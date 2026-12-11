@@ -1,11 +1,22 @@
 import Image from "next/image";
-import Link from "next/link";
+import NextLink from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { productImageSrc } from "@/lib/images";
+import { INTL_LOCALE, localePath, type Locale } from "@/lib/i18n/config";
+import { categoryName } from "@/lib/i18n/names";
+
+// Few strings, kept here: the card also renders inside client components,
+// which should not pull in the whole dictionaries.
+const LABELS: Record<Locale, { onRequest: string; inStock: string; preorder: string; more: string }> = {
+  ru: { onRequest: "По запросу", inStock: "В наличии", preorder: "Под заказ", more: "Подробнее" },
+  kk: { onRequest: "Сұраныс бойынша", inStock: "Қоймада бар", preorder: "Тапсырыспен", more: "Толығырақ" },
+  en: { onRequest: "Price on request", inStock: "In stock", preorder: "Made to order", more: "Details" },
+};
 
 type ProductCardProps = {
   /** Above-the-fold card: load its image eagerly with high priority (LCP). */
   priority?: boolean;
+  locale: Locale;
   product: {
     slug: string;
     name: string;
@@ -13,16 +24,16 @@ type ProductCardProps = {
     price: unknown;
     status: string;
     productBrand: { name: string } | null;
-    category?: { name: string } | null;
+    category?: { name: string; slug?: string } | null;
     images: { url: string; alt: string | null }[];
     compatibilities: { model: { displayName: string }; yearFrom: number | null; yearTo: number | null }[];
   };
 };
 
-function formatPrice(price: unknown): string {
+function formatPrice(price: unknown, locale: Locale): string {
   const num = Number(price);
   if (isNaN(num)) return "";
-  return new Intl.NumberFormat("ru-RU", {
+  return new Intl.NumberFormat(INTL_LOCALE[locale], {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 0,
@@ -30,7 +41,8 @@ function formatPrice(price: unknown): string {
   }).format(num);
 }
 
-export function ProductCard({ product, priority = false }: ProductCardProps) {
+export function ProductCard({ product, priority = false, locale }: ProductCardProps) {
+  const t = LABELS[locale];
   const primaryImage = product.images[0];
   const firstCompat = product.compatibilities[0];
 
@@ -43,8 +55,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
     : null;
 
   return (
-    <Link
-      href={`/product/${product.slug}`}
+    <NextLink
+      href={localePath(locale, `/product/${product.slug}`)}
       className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-all hover:border-accent hover:shadow-md"
     >
       {/* Image */}
@@ -83,7 +95,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           <div className="mt-1.5 flex flex-wrap gap-1">
             {product.category && (
               <Badge variant="outline" className="text-[10px] sm:text-[11px]">
-                {product.category.name}
+                {categoryName(locale, product.category.slug ?? "", product.category.name)}
               </Badge>
             )}
             {compatLabel && (
@@ -96,10 +108,10 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
 
         <div className="mt-auto pt-2 sm:pt-3">
           {product.priceType === "fixed" && product.price ? (
-            <span className="text-sm font-bold sm:text-base">{formatPrice(product.price)}</span>
+            <span className="text-sm font-bold sm:text-base">{formatPrice(product.price, locale)}</span>
           ) : (
             <Badge variant="outline" className="text-[11px]">
-              По запросу
+              {t.onRequest}
             </Badge>
           )}
 
@@ -108,15 +120,15 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               variant="secondary"
               className={`text-[10px] sm:text-[11px] ${product.status === "in_stock" ? "bg-emerald-500/15 text-emerald-400" : ""}`}
             >
-              {product.status === "in_stock" ? "В наличии" : "Под заказ"}
+              {product.status === "in_stock" ? t.inStock : t.preorder}
             </Badge>
           </div>
         </div>
 
         <div className="mt-3 hidden items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90 sm:flex">
-          Подробнее
+          {t.more}
         </div>
       </div>
-    </Link>
+    </NextLink>
   );
 }

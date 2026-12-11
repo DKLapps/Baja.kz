@@ -1,4 +1,7 @@
 import { cleanTitle, truncateDescription } from "./metadata";
+import { DEFAULT_LOCALE, type Locale } from "./i18n/config";
+import { getDictionary } from "./i18n/dictionaries";
+import { fmt } from "./i18n/format";
 
 type Fitment = {
   model: { displayName: string };
@@ -29,20 +32,25 @@ export const VEHICLE_ATTRIBUTE = "Автомобиль";
  * generations like "2009–2018 / 2019+ Classic"), otherwise the one model the
  * product fits: "2.5 Front Coilover для Ford F-150 2021+".
  */
-export function productHeading(product: {
-  name: string;
-  compatibilities: Fitment[];
-  attributes?: Attribute[];
-}): string {
+export function productHeading(
+  product: {
+    name: string;
+    compatibilities: Fitment[];
+    attributes?: Attribute[];
+  },
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  const t = getDictionary(locale).productText;
+  // attributes must be the Russian ones (VEHICLE_ATTRIBUTE is their name)
   const vehicle = product.attributes?.find((a) => a.name === VEHICLE_ATTRIBUTE)?.value;
-  if (vehicle) return `${product.name} для ${vehicle}`;
+  if (vehicle) return fmt(t.headingFor, { name: product.name, vehicle });
   const fits = product.compatibilities;
   if (fits.length !== 1) return product.name;
   const fit = fits[0];
   const model = fit.model.displayName;
   if (product.name.toLowerCase().includes(model.toLowerCase())) return product.name;
   const years = formatYearRange(fit.yearFrom, fit.yearTo);
-  return `${product.name} для ${model}${years ? ` ${years}` : ""}`;
+  return fmt(t.headingFor, { name: product.name, vehicle: `${model}${years ? ` ${years}` : ""}` });
 }
 
 // Titles/descriptions the old import script generated for every product — not
@@ -58,51 +66,59 @@ export function isAutoSeoDescription(name: string, seoDescription: string): bool
   );
 }
 
-export function productSeoTitle(product: {
-  name: string;
-  seoTitle: string | null;
-  productBrand: { name: string } | null;
-  compatibilities: Fitment[];
-  attributes?: Attribute[];
-}): string {
+export function productSeoTitle(
+  product: {
+    name: string;
+    seoTitle: string | null;
+    productBrand: { name: string } | null;
+    compatibilities: Fitment[];
+    attributes?: Attribute[];
+  },
+  locale: Locale = DEFAULT_LOCALE,
+  /** Heading built from the Russian record (see productHeading) */
+  heading = productHeading(product, locale)
+): string {
   if (product.seoTitle && !isAutoSeoTitle(product.name, product.seoTitle)) {
     return cleanTitle(product.seoTitle);
   }
   const brand = product.productBrand?.name;
-  const heading = productHeading(product);
   const base =
     brand && !heading.toLowerCase().startsWith(brand.toLowerCase())
       ? `${brand} ${heading}`
       : heading;
-  const withCta = `${base} — купить в Казахстане`;
+  const withCta = fmt(getDictionary(locale).productText.buyCta, { base });
   return withCta.length <= 70 ? withCta : base;
 }
 
-export function productSeoDescription(product: {
-  name: string;
-  seoDescription: string | null;
-  shortDescription: string | null;
-  priceType: string;
-  price: unknown;
-  productBrand: { name: string } | null;
-  category: { name: string };
-  compatibilities: Fitment[];
-  attributes?: Attribute[];
-}): string {
+export function productSeoDescription(
+  product: {
+    name: string;
+    seoDescription: string | null;
+    shortDescription: string | null;
+    priceType: string;
+    price: unknown;
+    productBrand: { name: string } | null;
+    category: { name: string };
+    compatibilities: Fitment[];
+    attributes?: Attribute[];
+  },
+  locale: Locale = DEFAULT_LOCALE,
+  heading = productHeading(product, locale)
+): string {
   if (product.seoDescription && !isAutoSeoDescription(product.name, product.seoDescription)) {
     return truncateDescription(product.seoDescription);
   }
+  const t = getDictionary(locale).productText;
   const brand = product.productBrand?.name;
-  const heading = productHeading(product);
   const lead = `${brand ? `${brand} ` : ""}${heading}`;
   const price =
     product.priceType === "fixed" && Number(product.price) > 0
-      ? `Цена ${Math.round(Number(product.price))} $.`
-      : "Цена по запросу.";
+      ? fmt(t.price, { price: Math.round(Number(product.price)) })
+      : t.priceOnRequest;
   const parts = [
-    `${lead} — ${product.category.name.toLowerCase()} из США.`,
+    fmt(t.lead, { lead, cat: product.category.name.toLowerCase() }),
     price,
-    "Доставка по Казахстану, подбор и проверка совместимости в WhatsApp.",
+    t.deliveryNote,
   ];
   return truncateDescription(parts.join(" "));
 }

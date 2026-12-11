@@ -1,5 +1,9 @@
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, WHATSAPP_PHONE } from "@/lib/constants";
+import { SITE_NAME, SITE_URL, WHATSAPP_PHONE } from "@/lib/constants";
 import { absoluteUrl } from "@/lib/metadata";
+import { DEFAULT_LOCALE, localePath, type Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+
+const IN_LANGUAGE: Record<Locale, string> = { ru: "ru-KZ", kk: "kk-KZ", en: "en" };
 
 export function JsonLd({ data }: { data: Record<string, unknown> | Record<string, unknown>[] }) {
   // Escape "<" so scraped/admin text can never close the <script> tag early.
@@ -29,11 +33,11 @@ export function createProductJsonLd(product: {
   price?: number | null;
   currency?: string | null;
   status: string;
-}) {
+}, locale: Locale = DEFAULT_LOCALE) {
   if (product.priceType !== "fixed" || product.price == null || product.price <= 0) {
     return null;
   }
-  const url = absoluteUrl(`/product/${product.slug}`);
+  const url = absoluteUrl(localePath(locale, `/product/${product.slug}`));
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -78,7 +82,8 @@ export function createFaqJsonLd(
 
 /** Items are root-relative paths; the last one is the current page. */
 export function createBreadcrumbJsonLd(
-  items: { name: string; path: string }[]
+  items: { name: string; path: string }[],
+  locale: Locale = DEFAULT_LOCALE
 ) {
   return {
     "@context": "https://schema.org",
@@ -87,7 +92,7 @@ export function createBreadcrumbJsonLd(
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: absoluteUrl(item.path),
+      item: absoluteUrl(localePath(locale, item.path)),
     })),
   };
 }
@@ -108,27 +113,28 @@ export function createOrganizationJsonLd() {
         telephone: `+${WHATSAPP_PHONE}`,
         contactType: "sales",
         areaServed: "KZ",
-        availableLanguage: ["Russian", "Kazakh"],
+        availableLanguage: ["Russian", "Kazakh", "English"],
       },
     }),
   };
 }
 
-export function createWebSiteJsonLd() {
+export function createWebSiteJsonLd(locale: Locale = DEFAULT_LOCALE) {
+  const home = absoluteUrl(localePath(locale, "/"));
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${SITE_URL}/#website`,
     name: SITE_NAME,
-    url: SITE_URL,
-    description: SITE_DESCRIPTION,
-    inLanguage: "ru-KZ",
+    url: home,
+    description: getDictionary(locale).meta.siteDescription,
+    inLanguage: IN_LANGUAGE[locale],
     publisher: { "@id": `${SITE_URL}/#organization` },
     potentialAction: {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${SITE_URL}/catalog?search={search_term_string}`,
+        urlTemplate: `${absoluteUrl(localePath(locale, "/catalog"))}?search={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
@@ -136,7 +142,8 @@ export function createWebSiteJsonLd() {
 }
 
 export function createItemListJsonLd(
-  items: { name: string; path: string }[]
+  items: { name: string; path: string }[],
+  locale: Locale = DEFAULT_LOCALE
 ) {
   return {
     "@context": "https://schema.org",
@@ -145,7 +152,7 @@ export function createItemListJsonLd(
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      url: absoluteUrl(item.path),
+      url: absoluteUrl(localePath(locale, item.path)),
     })),
   };
 }

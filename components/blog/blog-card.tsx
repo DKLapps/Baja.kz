@@ -1,4 +1,7 @@
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { formatDate } from "@/lib/i18n/format";
 import Image from "next/image";
 
 interface BlogCardProps {
@@ -7,6 +10,7 @@ interface BlogCardProps {
   excerpt?: string | null;
   coverImage?: string | null;
   publishedAt?: Date | null;
+  locale: Locale;
 }
 
 export function BlogCard({
@@ -15,14 +19,9 @@ export function BlogCard({
   excerpt,
   coverImage,
   publishedAt,
+  locale,
 }: BlogCardProps) {
-  const formattedDate = publishedAt
-    ? new Intl.DateTimeFormat("ru-RU", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(new Date(publishedAt))
-    : null;
+  const formattedDate = publishedAt ? formatDate(locale, new Date(publishedAt)) : null;
 
   return (
     <article className="group overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md">
@@ -70,7 +69,7 @@ export function BlogCard({
             </p>
           )}
           <span className="mt-3 inline-block text-sm font-medium text-accent">
-            Читать далее &rarr;
+            {getDictionary(locale).blog.readMore} &rarr;
           </span>
         </div>
       </Link>

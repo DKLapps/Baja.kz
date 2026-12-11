@@ -8,9 +8,10 @@ export const WHATSAPP_PHONE = process.env.WHATSAPP_PHONE || "";
 
 export const VEHICLE_BRANDS = ["Ford", "Toyota", "Dodge", "Chevrolet", "Cadillac"] as const;
 
+/** Main menu; labels are `nav.<key>` in lib/i18n/dictionaries. */
 export const NAV_LINKS = [
-  { label: "Каталог", href: "/catalog" },
-  { label: "О нас", href: "/about" },
-  { label: "Доставка", href: "/delivery" },
-  { label: "Контакты", href: "/contacts" },
+  { key: "catalog", href: "/catalog" },
+  { key: "about", href: "/about" },
+  { key: "delivery", href: "/delivery" },
+  { key: "contacts", href: "/contacts" },
 ] as const;

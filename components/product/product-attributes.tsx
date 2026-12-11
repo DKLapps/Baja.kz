@@ -1,4 +1,6 @@
 import { withMetric } from "@/lib/units";
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 type Attribute = {
   id: string;
@@ -10,11 +12,12 @@ type ProductAttributesProps = {
   attributes: Attribute[];
 };
 
-export function ProductAttributes({ attributes }: ProductAttributesProps) {
+export function ProductAttributes({ attributes, locale }: ProductAttributesProps & { locale: Locale }) {
+  const t = getDictionary(locale).product;
   if (attributes.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Характеристики пока не добавлены.
+        {t.noSpecs}
       </p>
     );
   }
@@ -24,8 +27,8 @@ export function ProductAttributes({ attributes }: ProductAttributesProps) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left">
-            <th className="pb-3 pr-4 font-semibold">Характеристика</th>
-            <th className="pb-3 font-semibold">Значение</th>
+            <th className="pb-3 pr-4 font-semibold">{t.spec}</th>
+            <th className="pb-3 font-semibold">{t.value}</th>
           </tr>
         </thead>
         <tbody>
@@ -37,7 +40,7 @@ export function ProductAttributes({ attributes }: ProductAttributesProps) {
               <td className="py-3 pr-4 font-medium text-muted-foreground">
                 {attr.name}
               </td>
-              <td className="py-3">{withMetric(attr.value)}</td>
+              <td className="py-3">{withMetric(attr.value, locale)}</td>
             </tr>
           ))}
         </tbody>

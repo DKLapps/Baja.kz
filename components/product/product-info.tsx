@@ -3,6 +3,10 @@ import { Button } from "@/components/ui/button";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { MessageCircle } from "lucide-react";
 import { ShareButton } from "./share-button";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { fmt } from "@/lib/i18n/format";
+
 
 type Compatibility = {
   model: { displayName: string };
@@ -23,12 +27,13 @@ type ProductInfoProps = {
     productBrand: { name: string } | null;
     compatibilities: Compatibility[];
   };
+  locale: Locale;
 };
 
-function formatPrice(price: unknown, currency: string | null): string {
+function formatPrice(price: unknown, currency: string | null, locale: Locale): string {
   const num = Number(price);
   if (isNaN(num)) return "";
-  return new Intl.NumberFormat("ru-RU", {
+  return new Intl.NumberFormat(INTL_LOCALE[locale], {
     style: "currency",
     currency: currency || "USD",
     minimumFractionDigits: 0,
@@ -43,8 +48,10 @@ function formatCompatLabel(c: Compatibility): string {
   return `${c.model.displayName}${years}`;
 }
 
-export function ProductInfo({ product }: ProductInfoProps) {
-  const whatsappMessage = `Здравствуйте! Интересует товар: ${product.name}. Подскажите совместимость и цену.`;
+export function ProductInfo({ product, locale }: ProductInfoProps) {
+  const dict = getDictionary(locale);
+  const t = dict.product;
+  const whatsappMessage = fmt(t.whatsappMessage, { name: product.name });
   const whatsappUrl = getWhatsAppUrl(whatsappMessage);
   const compatSummary = product.compatibilities.slice(0, 3);
 
@@ -72,11 +79,11 @@ export function ProductInfo({ product }: ProductInfoProps) {
               : "bg-muted text-muted-foreground"
           }
         >
-          {product.status === "in_stock" ? "В наличии" : "Под заказ"}
+          {product.status === "in_stock" ? t.inStock : t.preorder}
         </Badge>
         {product.isNew && (
           <Badge className="bg-accent/15 text-accent">
-            Новинка
+            {t.new}
           </Badge>
         )}
       </div>
@@ -84,10 +91,10 @@ export function ProductInfo({ product }: ProductInfoProps) {
       {/* Price */}
       <div className="text-xl font-bold md:text-2xl">
         {product.priceType === "fixed" && product.price ? (
-          <span>{formatPrice(product.price, product.currency)}</span>
+          <span>{formatPrice(product.price, product.currency, locale)}</span>
         ) : (
           <span className="text-accent">
-            Цена по запросу
+            {t.priceOnRequest}
           </span>
         )}
       </div>
@@ -96,14 +103,14 @@ export function ProductInfo({ product }: ProductInfoProps) {
       {compatSummary.length > 0 && (
         <div className="flex flex-col gap-1">
           <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Совместимость
+            {t.compatibility}
           </span>
           <p className="text-sm text-foreground/80">
             {compatSummary.map(formatCompatLabel).join(", ")}
             {product.compatibilities.length > 3 && (
               <span className="text-muted-foreground">
                 {" "}
-                и ещё {product.compatibilities.length - 3}
+                {fmt(t.andMore, { n: product.compatibilities.length - 3 })}
               </span>
             )}
           </p>
@@ -127,7 +134,7 @@ export function ProductInfo({ product }: ProductInfoProps) {
           }
         >
           <MessageCircle className="size-5" />
-          Написать в WhatsApp
+          {dict.common.writeWhatsApp}
         </Button>
         <ShareButton productName={product.name} />
       </div>
@@ -135,7 +142,7 @@ export function ProductInfo({ product }: ProductInfoProps) {
       {/* SKU */}
       {product.sku && (
         <span className="text-xs text-muted-foreground">
-          Артикул: {product.sku}
+          {fmt(t.sku, { sku: product.sku })}
         </span>
       )}
     </div>

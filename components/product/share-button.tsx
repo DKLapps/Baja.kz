@@ -2,8 +2,10 @@
 
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/components/i18n/locale-provider";
 
 export function ShareButton({ productName }: { productName: string }) {
+  const { t } = useI18n();
   async function handleShare() {
     const url = window.location.href;
 
@@ -31,7 +33,7 @@ export function ShareButton({ productName }: { productName: string }) {
       onClick={handleShare}
     >
       <Share2 className="size-4" />
-      Поделиться
+      {t.product.share}
     </Button>
   );
 }

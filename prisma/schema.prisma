@@ -131,6 +131,8 @@ model Product {
   seoTitle          String?
   seoDescription    String?
   ogImage           String?
+  /// kk/en texts: { kk?: ProductTranslation, en?: ProductTranslation } (lib/i18n/translations.ts)
+  translations      Json?
   isPublished       Boolean  @default(false)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -239,6 +241,8 @@ model BlogPost {
   publishedAt    DateTime?
   seoTitle       String?
   seoDescription String?
+  /// kk/en texts: { kk?: BlogPostTranslation, en?: BlogPostTranslation } (lib/i18n/translations.ts)
+  translations   Json?
   isPublished    Boolean   @default(false)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt

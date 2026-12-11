@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { InquirySuccess } from "./inquiry-success";
+import { useI18n } from "@/components/i18n/locale-provider";
+import type { Dictionary } from "@/lib/i18n/dictionaries/ru";
 
 type FieldErrors = Partial<Record<"name" | "phone" | "message", string>>;
 
@@ -16,14 +18,16 @@ type FieldErrors = Partial<Record<"name" | "phone" | "message", string>>;
  * the client only mirrors its two rules, so zod and react-hook-form
  * (~75 KB gzip) are not shipped to the home/about/contacts pages.
  */
-function validate(formData: FormData): FieldErrors {
+function validate(formData: FormData, t: Dictionary["form"]): FieldErrors {
   const errors: FieldErrors = {};
-  if (String(formData.get("name") ?? "").trim().length < 2) errors.name = "Введите имя";
-  if (String(formData.get("phone") ?? "").trim().length < 10) errors.phone = "Введите номер телефона";
+  if (String(formData.get("name") ?? "").trim().length < 2) errors.name = t.nameRequired;
+  if (String(formData.get("phone") ?? "").trim().length < 10) errors.phone = t.phoneRequired;
   return errors;
 }
 
 export function QuickInquiryForm() {
+  const { t: dict } = useI18n();
+  const t = dict.form;
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, startTransition] = useTransition();
@@ -32,7 +36,7 @@ export function QuickInquiryForm() {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const clientErrors = validate(formData);
+    const clientErrors = validate(formData, t);
     setErrors(clientErrors);
     if (Object.keys(clientErrors).length > 0) return;
 
@@ -45,9 +49,11 @@ export function QuickInquiryForm() {
         return;
       }
       if (result.errors) {
+        // server messages are Russian; show ours for the fields it rejected
+        const own: FieldErrors = { name: t.nameRequired, phone: t.phoneRequired };
         setErrors(
           Object.fromEntries(
-            Object.entries(result.errors).map(([field, messages]) => [field, messages?.[0]])
+            Object.entries(result.errors).map(([field, messages]) => [field, own[field as keyof FieldErrors] ?? messages?.[0]])
           ) as FieldErrors
         );
       }
@@ -61,10 +67,10 @@ export function QuickInquiryForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="quick-name">Имя</Label>
+        <Label htmlFor="quick-name">{t.name}</Label>
         <Input
           id="quick-name"
-          placeholder="Ваше имя"
+          placeholder={t.namePlaceholder}
           name="name"
           autoComplete="name"
           aria-invalid={!!errors.name}
@@ -75,7 +81,7 @@ export function QuickInquiryForm() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="quick-phone">Телефон / WhatsApp</Label>
+        <Label htmlFor="quick-phone">{t.phone}</Label>
         <Input
           id="quick-phone"
           type="tel"
@@ -91,11 +97,11 @@ export function QuickInquiryForm() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="quick-message">Сообщение</Label>
+        <Label htmlFor="quick-message">{t.message}</Label>
         <Textarea
           id="quick-message"
           name="message"
-          placeholder="Опишите, что вам нужно..."
+          placeholder={t.messagePlaceholder}
         />
       </div>
 
@@ -105,7 +111,7 @@ export function QuickInquiryForm() {
         disabled={isSubmitting}
         className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
       >
-        {isSubmitting ? "Отправка..." : "Отправить заявку"}
+        {isSubmitting ? t.sending : t.submit}
       </Button>
     </form>
   );

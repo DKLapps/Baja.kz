@@ -1,7 +1,9 @@
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
 import Image from "next/image";
 import { MessageCircle } from "lucide-react";
-import { SITE_DESCRIPTION } from "@/lib/constants";
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { categoryName } from "@/lib/i18n/names";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { FooterSection } from "./footer-section";
 
@@ -15,25 +17,20 @@ const modelLinks = [
   { label: "Cadillac Escalade", href: "/cadillac-escalade" },
 ] as const;
 
-const categoryLinks = [
-  { label: "Подвеска", href: "/catalog?category=suspension" },
-  { label: "Автосвет", href: "/catalog?category=lighting" },
-  { label: "Эвакуация", href: "/catalog?category=recovery" },
-  { label: "Экспедиция", href: "/catalog?category=expedition" },
-  { label: "Аксессуары", href: "/catalog?category=accessories" },
+const categoryLinksRu = [
+  { slug: "suspension", label: "Подвеска" },
+  { slug: "lighting", label: "Автосвет" },
+  { slug: "recovery", label: "Эвакуация" },
+  { slug: "expedition", label: "Экспедиция" },
+  { slug: "accessories", label: "Аксессуары" },
 ] as const;
 
-const infoLinks = [
-  { label: "О нас", href: "/about" },
-  { label: "Доставка", href: "/delivery" },
-  { label: "Оплата", href: "/payment" },
-  { label: "Гарантия", href: "/warranty" },
-  { label: "FAQ", href: "/faq" },
-  { label: "Блог", href: "/blog" },
-  { label: "Контакты", href: "/contacts" },
-] as const;
+const infoKeys = ["about", "delivery", "payment", "warranty", "faq", "blog", "contacts"] as const;
 
-export function Footer() {
+export function Footer({ locale }: { locale: Locale }) {
+  const t = getDictionary(locale);
+  const categoryLinks = categoryLinksRu.map((c) => ({ label: categoryName(locale, c.slug, c.label), href: `/catalog?category=${c.slug}` }));
+  const infoLinks = infoKeys.map((key) => ({ label: t.nav[key], href: `/${key}` }));
   return (
     <footer className="bg-header-bg text-header-foreground">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 md:px-6">
@@ -49,7 +46,7 @@ export function Footer() {
                 className="h-8 w-auto"
               />
             </Link>
-            <p className="text-sm text-header-muted">{SITE_DESCRIPTION}</p>
+            <p className="text-sm text-header-muted">{t.meta.siteDescription}</p>
             <a
               href={getWhatsAppUrl()}
               target="_blank"
@@ -62,7 +59,7 @@ export function Footer() {
           </div>
 
           {/* Column 2 — Модели */}
-          <FooterSection title="Модели">
+          <FooterSection title={t.footer.models}>
             <ul className="space-y-2">
               {modelLinks.map((link: typeof modelLinks[number]) => (
                 <li key={link.href}>
@@ -78,9 +75,9 @@ export function Footer() {
           </FooterSection>
 
           {/* Column 3 — Категории */}
-          <FooterSection title="Категории">
+          <FooterSection title={t.footer.categories}>
             <ul className="space-y-2">
-              {categoryLinks.map((link: typeof categoryLinks[number]) => (
+              {categoryLinks.map((link: (typeof categoryLinks)[number]) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -94,9 +91,9 @@ export function Footer() {
           </FooterSection>
 
           {/* Column 4 — Информация */}
-          <FooterSection title="Информация">
+          <FooterSection title={t.footer.info}>
             <ul className="space-y-2">
-              {infoLinks.map((link: typeof infoLinks[number]) => (
+              {infoLinks.map((link: (typeof infoLinks)[number]) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -113,19 +110,19 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-8 border-t border-header-muted/20 pt-6 sm:mt-12">
           <div className="flex flex-col items-center justify-between gap-4 text-xs text-header-muted sm:flex-row">
-            <p>&copy; {new Date().getFullYear()} Baja. Все права защищены.</p>
+            <p>&copy; {new Date().getFullYear()} Baja. {t.footer.rights}</p>
             <div className="flex gap-4">
               <Link
                 href="/privacy-policy"
                 className="transition-colors hover:text-accent"
               >
-                Политика конфиденциальности
+                {t.nav.privacy}
               </Link>
               <Link
                 href="/terms"
                 className="transition-colors hover:text-accent"
               >
-                Условия использования
+                {t.nav.terms}
               </Link>
             </div>
           </div>

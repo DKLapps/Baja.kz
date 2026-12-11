@@ -11,7 +11,7 @@ places use raw Tailwind colours, so a theme change misses them. A proposal: the 
 whether the token rule (Warehouse guidelines, DES-7) covers the public pages too.
 
 Done when:
-- `app/(public)/blog/[slug]/page.tsx`, `app/(public)/contacts/page.tsx`,
+- `app/[lang]/blog/[slug]/page.tsx`, `app/[lang]/contacts/page.tsx`,
   `components/blocks/brand-carousel.tsx`, `components/blocks/youtube-facade.tsx` and
   `components/forms/inquiry-success.tsx` use theme tokens (a WhatsApp/brand green token if the
   green is meant to stay) instead of `bg-green-*`, `text-green-*`, `text-neutral-*`, `bg-red-*`;

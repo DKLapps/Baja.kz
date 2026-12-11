@@ -1,3 +1,7 @@
+import type { Locale } from "@/lib/i18n/config";
+import { BRAND_COPY_KK } from "@/lib/content/brand-content.kk";
+import { BRAND_COPY_EN } from "@/lib/content/brand-content.en";
+
 /**
  * Optional promotional video per product brand (YouTube video ID).
  *
@@ -167,6 +171,12 @@ export const BRAND_COPY: Record<string, BrandCopy> = {
   },
 };
 
-export function getBrandCopy(slug: string): BrandCopy | null {
-  return BRAND_COPY[slug] ?? null;
+/**
+ * Landing copy in the page language; kk/en translations live in
+ * lib/content/brand-content.{kk,en}.ts. null when this slug has no copy in
+ * that language — its page there stays out of the index.
+ */
+export function getBrandCopy(slug: string, locale: Locale = "ru"): BrandCopy | null {
+  const byLocale: Record<Locale, Record<string, BrandCopy>> = { ru: BRAND_COPY, kk: BRAND_COPY_KK, en: BRAND_COPY_EN };
+  return byLocale[locale][slug] ?? null;
 }

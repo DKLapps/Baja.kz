@@ -1,5 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/components/i18n/link";
+import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 type Brand = {
   name: string;
@@ -24,13 +26,14 @@ const BRANDS: Brand[] = [
   { name: "Factor 55", slug: "factor-55", logo: "factor-55.jpg" },
 ];
 
-export function BrandCarousel() {
+export function BrandCarousel({ locale }: { locale: Locale }) {
+  const t = getDictionary(locale).home;
   return (
     <section className="bg-muted/50 py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Бренды</h2>
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{t.brandsTitle}</h2>
         <p className="mt-2 text-muted-foreground">
-          Оригинальные запчасти ведущих производителей из США
+          {t.brandsSubtitle}
         </p>
         <div className="mt-8 flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible lg:grid-cols-6">
           {BRANDS.map((brand) => (
