@@ -1,17 +1,18 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { withDbRetry } from "@/lib/db-retry";
 import { unstable_cache } from "next/cache";
 import { productCardSelect } from "./products";
 
 export const getCachedProductBrands = unstable_cache(
   async () => {
-    return prisma.productBrand.findMany({
+    return withDbRetry(() => prisma.productBrand.findMany({
       where: { isPublished: true },
       include: {
         _count: { select: { products: { where: { isPublished: true } } } },
       },
       orderBy: { name: "asc" },
-    });
+    }));
   },
   ["product-brands"],
   { revalidate: 3600, tags: ["product-brands"] }

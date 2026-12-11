@@ -10,7 +10,9 @@ function createPrismaClient() {
     process.env.DATABASE_URL ??
     "postgresql://dauletkydrali@localhost:5432/autoparts4x4";
 
-  const adapter = new PrismaPg({ connectionString });
+  // Fail a stuck connection attempt here instead of waiting for the pooler to drop it,
+  // so withDbRetry (lib/db-retry.ts) can open a fresh one. Default is no timeout.
+  const adapter = new PrismaPg({ connectionString, connectionTimeoutMillis: 10_000 });
   return new PrismaClient({ adapter });
 }
 
