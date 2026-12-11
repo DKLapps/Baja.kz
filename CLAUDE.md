@@ -109,6 +109,7 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 - **Image domains**: `next.config.ts` uses `hostname: "**"` wildcard — allows all external images.
 - **Top-level await**: tsx scripts can't use top-level await due to CJS output format. Wrap in async main().
 - **Supabase pooler**: Production DB uses session pooler URL (`postgres.{ref}@aws-...pooler.supabase.com:5432`), not direct connection (`db.{ref}.supabase.co`) which is unreachable from some networks.
+- **Function region**: `vercel.json` pins functions to `bom1` (Mumbai), next to the Supabase database in `ap-south-1`. In `iad1` each new connection took several cross-world round trips, and logins left half-done when an instance paused failed with `EAUTHTIMEOUT`. Cached reads in `server/queries/` go through `withDbRetry` (`lib/db-retry.ts`), which retries only connection errors; do not use it for writes.
 - **Deploy**: Push to `main` → Vercel auto-deploys. DB data is separate — run import script with production `DATABASE_URL` to update products.
 - **Prisma Decimal + Client Components**: `Product.price` is `Decimal`. When fetching products for Client Components, use `select:` (not `include:`) to omit `price` — otherwise React hydration crashes with "Only plain objects can be passed". Admin list queries do this.
 - **Admin `flex-1 min-w-0`**: `app/admin/layout.tsx` main content wrapper has `flex-1 min-w-0`. Without `min-w-0`, long input values / `<select>` options / textarea content push the flex child past viewport width → horizontal scroll on mobile.

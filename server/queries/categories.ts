@@ -1,18 +1,19 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { withDbRetry } from "@/lib/db-retry";
 import { unstable_cache } from "next/cache";
 import { productCardSelect } from "./products";
 
 export const getCachedCategories = unstable_cache(
   async () => {
-    return prisma.category.findMany({
+    return withDbRetry(() => prisma.category.findMany({
       where: { isPublished: true },
       include: {
         subcategories: { where: { isPublished: true }, orderBy: { name: "asc" } },
         _count: { select: { products: { where: { isPublished: true } } } },
       },
       orderBy: { name: "asc" },
-    });
+    }));
   },
   ["categories"],
   { revalidate: 3600, tags: ["categories"] }

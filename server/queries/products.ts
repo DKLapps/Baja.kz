@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { withDbRetry } from "@/lib/db-retry";
 import { Prisma } from "@prisma/client";
 import { expandSearchTerm } from "@/lib/search-synonyms";
 import { productHeading, VEHICLE_ATTRIBUTE } from "@/lib/product-text";
@@ -121,10 +122,9 @@ export async function getProducts(filters: ProductFilters = {}) {
  */
 export const getCachedCatalog = unstable_cache(
   async (filters: ProductFilters) => {
-    const [result, availableFilters] = await Promise.all([
-      getProducts(filters),
-      getAvailableFilters(filters),
-    ]);
+    const [result, availableFilters] = await withDbRetry(() =>
+      Promise.all([getProducts(filters), getAvailableFilters(filters)])
+    );
     return {
       ...result,
       products: result.products.map((p) => ({
@@ -262,7 +262,7 @@ export const getProductBySlug = cache(async (slug: string) => {
  */
 export const getDuplicateProductCanonicals = unstable_cache(
   async (): Promise<Record<string, string>> => {
-    const products = await prisma.product.findMany({
+    const products = await withDbRetry(() => prisma.product.findMany({
       where: { isPublished: true },
       select: {
         slug: true,
@@ -274,7 +274,7 @@ export const getDuplicateProductCanonicals = unstable_cache(
         },
         attributes: { where: { name: VEHICLE_ATTRIBUTE }, select: { name: true, value: true } },
       },
-    });
+    }));
     const groups = new Map<string, string[]>();
     for (const p of products) {
       const key = [p.productBrandId, productHeading(p), p.description?.trim() ?? ""].join("\u0000");
