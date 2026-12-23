@@ -1,6 +1,7 @@
 "use server";
 
 import type { Prisma } from "@prisma/client";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { revalidatePublicSite } from "./revalidate-public";
@@ -21,6 +22,8 @@ export async function loadMoreProducts(params: {
   status: string;
   published: string;
 }) {
+  await requireAdmin();
+
   const where: Prisma.ProductWhereInput = {};
   if (params.query) {
     where.OR = [
@@ -93,6 +96,8 @@ type ProductFormData = {
 };
 
 export async function createProduct(data: ProductFormData) {
+  await requireAdmin();
+
   try {
     const product = await prisma.product.create({
       data: {
@@ -156,6 +161,8 @@ export async function createProduct(data: ProductFormData) {
 }
 
 export async function updateProduct(id: string, data: ProductFormData) {
+  await requireAdmin();
+
   try {
     // Delete existing relations and recreate
     await prisma.$transaction([
@@ -226,6 +233,8 @@ export async function updateProduct(id: string, data: ProductFormData) {
 }
 
 export async function deleteProduct(id: string) {
+  await requireAdmin();
+
   try {
     await prisma.product.delete({ where: { id } });
     revalidatePath("/admin/products");
@@ -237,6 +246,8 @@ export async function deleteProduct(id: string) {
 }
 
 export async function togglePublished(id: string) {
+  await requireAdmin();
+
   try {
     const product = await prisma.product.findUnique({
       where: { id },

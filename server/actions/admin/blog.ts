@@ -1,5 +1,6 @@
 "use server";
 
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { revalidatePublicSite } from "./revalidate-public";
@@ -19,6 +20,8 @@ type BlogFormData = {
 };
 
 export async function createBlogPost(data: BlogFormData) {
+  await requireAdmin();
+
   try {
     const post = await prisma.blogPost.create({
       data: {
@@ -46,6 +49,8 @@ export async function createBlogPost(data: BlogFormData) {
 }
 
 export async function updateBlogPost(id: string, data: BlogFormData) {
+  await requireAdmin();
+
   try {
     await prisma.blogPost.update({
       where: { id },
@@ -73,6 +78,8 @@ export async function updateBlogPost(id: string, data: BlogFormData) {
 }
 
 export async function deleteBlogPost(id: string) {
+  await requireAdmin();
+
   try {
     await prisma.blogPost.delete({ where: { id } });
     revalidatePath("/admin/blog");
