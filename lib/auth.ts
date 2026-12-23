@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import {
   ADMIN_SESSION_COOKIE,
@@ -57,6 +58,14 @@ export async function validateSession() {
   } catch {
     return false;
   }
+}
+
+/**
+ * First line of every admin Server Action and admin route handler. Call it
+ * outside try/catch: redirect() works by throwing.
+ */
+export async function requireAdmin() {
+  if (!(await validateSession())) redirect("/admin/login");
 }
 
 export async function logout() {

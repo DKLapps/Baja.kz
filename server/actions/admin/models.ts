@@ -1,5 +1,6 @@
 "use server";
 
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { revalidatePublicSite } from "./revalidate-public";
@@ -29,6 +30,8 @@ type ModelFormData = {
 };
 
 export async function updateModel(id: string, data: ModelFormData) {
+  await requireAdmin();
+
   try {
     const existing = await prisma.generation.findMany({
       where: { modelId: id },
@@ -96,6 +99,8 @@ export async function updateModel(id: string, data: ModelFormData) {
 }
 
 export async function createModel(data: ModelFormData) {
+  await requireAdmin();
+
   try {
     await prisma.model.create({
       data: {
@@ -134,6 +139,8 @@ export async function createModel(data: ModelFormData) {
 }
 
 export async function deleteModel(id: string) {
+  await requireAdmin();
+
   try {
     await prisma.model.delete({ where: { id } });
     revalidatePath("/admin/models");

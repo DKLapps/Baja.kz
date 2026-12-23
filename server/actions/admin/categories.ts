@@ -1,5 +1,6 @@
 "use server";
 
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { revalidatePublicSite } from "./revalidate-public";
@@ -22,6 +23,8 @@ type CategoryFormData = {
 };
 
 export async function updateCategory(id: string, data: CategoryFormData) {
+  await requireAdmin();
+
   try {
     // Get existing subcategories
     const existing = await prisma.subcategory.findMany({
@@ -84,6 +87,8 @@ export async function updateCategory(id: string, data: CategoryFormData) {
 }
 
 export async function createCategory(data: CategoryFormData) {
+  await requireAdmin();
+
   try {
     await prisma.category.create({
       data: {
@@ -115,6 +120,8 @@ export async function createCategory(data: CategoryFormData) {
 }
 
 export async function deleteCategory(id: string) {
+  await requireAdmin();
+
   try {
     await prisma.category.delete({ where: { id } });
     revalidatePath("/admin/categories");

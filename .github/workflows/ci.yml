@@ -1,0 +1,71 @@
+# Checks the code: migrations, types, lint, build. Docs are checked by standard.yml.
+# Uses no secrets: the build talks to an empty throwaway PostgreSQL in the job. Every other
+# variable the site reads (CLAUDE.md, "Environment Variables") is optional at build time.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'claude/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: autoparts4x4
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/autoparts4x4
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # postinstall runs `prisma generate`, so the types of the database client are ready after it
+      - name: Install dependencies
+        id: install
+        run: npm ci
+
+      # Each check runs even if the one before it failed: one run shows every problem.
+      - name: Migrations apply to an empty database
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx prisma migrate deploy
+
+      # typegen writes next-env.d.ts and the route types, which are not in git
+      - name: Type check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx next typegen && npx tsc --noEmit
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+
+      # The database is empty, so product, model and brand pages are not prerendered here
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
