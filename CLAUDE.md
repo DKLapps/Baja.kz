@@ -8,7 +8,7 @@ Auto parts catalog for US pickups/SUVs targeting Kazakhstan market. Russian-lang
 npm run dev          # Next.js dev server with Turbopack (port 3000)
 npm run build        # prisma generate + next build
 npm run lint         # ESLint (flat config, eslint-config-next 16)
-npx prisma db push   # Push schema to database
+npx prisma migrate dev # Local database only: apply prisma/migrations (see Changing the database schema)
 npx prisma studio    # Database GUI (port 5555)
 ```
 
@@ -98,6 +98,17 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 - ProductBrand (manufacturer: FOX, King Shocks, Baja Designs, etc.)
 - Product → ProductImage, ProductAttribute, ProductCompatibility
 
+## Changing the database schema
+
+`prisma/schema.prisma` and `prisma/migrations/` change together, in one PR. Nothing applies migrations to production by itself: neither the Vercel build nor any workflow does. One order for every change:
+
+1. Edit `prisma/schema.prisma`, then `npx prisma migrate dev --name <name>` against a **local** database: it writes `prisma/migrations/<timestamp>_<name>/migration.sql` and applies it. Run `npx prisma generate` after it. Commit both files.
+2. Keep the change additive (new nullable column, new table): the deployed code keeps running on the new schema until the new code is out. Dropping or renaming goes into a later PR, once no deployed code reads the old column.
+3. Check what production really has before touching it: the repository does not record it. Compare the columns of the tables you change with `schema.prisma`, and see whether the `_prisma_migrations` table exists and what it lists. The `translations` columns (`20261211080000_translations`) were added by running their SQL in Supabase, so that table may be missing or behind.
+4. With the owner's yes, run exactly the committed `migration.sql` against production in Supabase (SQL editor or the Supabase connector), **before** merging the code that needs it: a merge to `main` deploys at once. If `_prisma_migrations` exists there, record the migration with `npx prisma migrate resolve --applied <folder>`.
+
+Never run `prisma db push`, `prisma migrate dev`, `prisma migrate reset` or `prisma/seed.ts` (it deletes every table's rows first, leads included) with the production `DATABASE_URL`. `prisma migrate deploy` is for production only once step 3 shows that `_prisma_migrations` lists every migration already applied there.
+
 ## Gotchas
 
 - **Prisma adapter**: Uses `@prisma/adapter-pg` (PrismaPg), not default connector. Connection string in `prisma.config.ts`.
@@ -110,7 +121,7 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 - **Top-level await**: tsx scripts can't use top-level await due to CJS output format. Wrap in async main().
 - **Supabase pooler**: Production DB uses session pooler URL (`postgres.{ref}@aws-...pooler.supabase.com:5432`), not direct connection (`db.{ref}.supabase.co`) which is unreachable from some networks.
 - **Function region**: `vercel.json` pins functions to `bom1` (Mumbai), next to the Supabase database in `ap-south-1`. In `iad1` each new connection took several cross-world round trips, and logins left half-done when an instance paused failed with `EAUTHTIMEOUT`. Cached reads in `server/queries/` go through `withDbRetry` (`lib/db-retry.ts`), which retries only connection errors; do not use it for writes.
-- **Deploy**: Push to `main` → Vercel auto-deploys. DB data is separate — run import script with production `DATABASE_URL` to update products.
+- **Deploy**: Push to `main` → Vercel auto-deploys. The build changes neither the data nor the schema: products are edited in the admin, bulk edits go through the **Production data** workflow, schema changes through [Changing the database schema](#changing-the-database-schema).
 - **Prisma Decimal + Client Components**: `Product.price` is `Decimal`. When fetching products for Client Components, use `select:` (not `include:`) to omit `price` — otherwise React hydration crashes with "Only plain objects can be passed". Admin list queries do this.
 - **Admin `flex-1 min-w-0`**: `app/admin/layout.tsx` main content wrapper has `flex-1 min-w-0`. Without `min-w-0`, long input values / `<select>` options / textarea content push the flex child past viewport width → horizontal scroll on mobile.
 - **Admin auth config**: `lib/auth-config.ts` (Edge-safe, no Node imports) is the single source for admin credentials + JWT secret, shared by `lib/auth.ts` and `middleware.ts`. Dev fallbacks only apply outside production. JWT secret = `ADMIN_JWT_SECRET`, falling back to `REVALIDATE_SECRET` for older deploys. Password compared via SHA-256 + `crypto.timingSafeEqual` in `lib/auth.ts` (Node-only, never import it from middleware).
