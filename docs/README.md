@@ -8,6 +8,7 @@ tree is arranged, and the formats of tasks, plans and decisions: the standard bl
 | File | What |
 |---|---|
 | [project.md](project.md) | The project's passport |
+| [domains/leads.md](domains/leads.md) | Requests from the site: where they are stored, who sees them, no notifications |
 | [backlog/](backlog/) | Open tasks |
 | [plans/](plans/) | Designs and plans in flight |
 | [decisions/](decisions/) | The owner's standing decisions |
