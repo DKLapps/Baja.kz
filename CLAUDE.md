@@ -12,6 +12,8 @@ npx prisma migrate dev # Local database only: apply prisma/migrations (see Chang
 npx prisma studio    # Database GUI (port 5555)
 ```
 
+Every pull request and every push to `main` or `claude/**` runs `.github/workflows/ci.yml`: migrations on an empty database, type check, lint, build. It uses no secrets; merge only when it is green.
+
 ### Products and photos
 
 Products are edited in the admin — the database is the source of truth. The original Google Sheet is retired (no longer maintained); `scripts/import-products.ts` is legacy, and its `--step=import` (deletes and recreates every product, wiping admin edits) refuses to run without `--force`, meant only for a throwaway local DB.
