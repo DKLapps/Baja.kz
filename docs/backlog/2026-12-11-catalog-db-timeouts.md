@@ -1,11 +1,12 @@
 ---
-status: in-progress
+status: blocked
 type: bug
 priority: 2
 size: m
 created: 2026-12-11
-updated: 2026-12-11
-branch: claude/catalog-db-timeouts
+updated: 2026-12-23
+pr: 21
+needs-owner: "accept the few errors that are left and close the task, or ask for another fix"
 ---
 # Stop catalog cache refreshes failing with EAUTHTIMEOUT
 
@@ -22,3 +23,10 @@ Done when:
 - cached catalog reads retry a dropped connection (`lib/db-retry.ts`) and a stuck connect
   attempt gives up after 10 s (`lib/prisma.ts`);
 - a week after deploy, Vercel runtime errors show no new EAUTHTIMEOUT on `/catalog`.
+
+Notes: the first two conditions are in `main` and in production since 2026-12-11 (#21). The third
+is not met, though little is left: in the seven days to 2026-12-23 Vercel runtime errors show five
+failed background refreshes on `/catalog` (about a hundred a week before the fix), one of them
+EAUTHTIMEOUT (2026-12-21) and four "Connection terminated due to connection timeout" (the 10 s
+limit from `lib/prisma.ts`). A failed refresh leaves the previous cached data on the page, and a
+later visit tries again. The task waits for the owner's choice: accept that rest or go further.
