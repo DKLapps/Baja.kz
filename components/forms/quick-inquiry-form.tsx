@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { submitQuickInquiry } from "@/server/actions/inquiry";
 import { trackInquirySubmit } from "@/lib/analytics";
+import { ELAPSED_FIELD, TRAP_FIELD } from "@/lib/inquiry-spam";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,11 @@ export function QuickInquiryForm() {
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, startTransition] = useTransition();
+  const shownAt = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!submitted) shownAt.current = performance.now();
+  }, [submitted]);
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +45,9 @@ export function QuickInquiryForm() {
     const clientErrors = validate(formData, t);
     setErrors(clientErrors);
     if (Object.keys(clientErrors).length > 0) return;
+    if (shownAt.current !== null) {
+      formData.set(ELAPSED_FIELD, String(Math.round(performance.now() - shownAt.current)));
+    }
 
     startTransition(async () => {
       const result = await submitQuickInquiry(formData);
@@ -103,6 +112,11 @@ export function QuickInquiryForm() {
           name="message"
           placeholder={t.messagePlaceholder}
         />
+      </div>
+
+      {/* For bots only (lib/inquiry-spam.ts): out of sight, of the tab order and of screen readers */}
+      <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
+        <input type="text" name={TRAP_FIELD} tabIndex={-1} autoComplete="off" />
       </div>
 
       <Button

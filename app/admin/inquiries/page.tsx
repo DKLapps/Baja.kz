@@ -21,7 +21,8 @@ async function getInquiries(
 ) {
   try {
     const where: Prisma.InquiryWhereInput = {};
-    if (statusFilter) where.status = statusFilter;
+    // Spam shows only under its own filter
+    where.status = statusFilter || { not: "spam" };
     if (typeFilter) where.type = typeFilter;
 
     const orderBy: Prisma.InquiryOrderByWithRelationInput = SORTABLE_FIELDS.has(
@@ -47,6 +48,7 @@ const statusLabels: Record<string, string> = {
   new: "Новая",
   in_progress: "В работе",
   closed: "Закрыта",
+  spam: "Спам",
 };
 
 const typeLabels: Record<string, string> = {
