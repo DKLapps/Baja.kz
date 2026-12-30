@@ -50,7 +50,7 @@ npx tsx scripts/apply-product-content.ts --apply  # Product-specific description
 npx tsx scripts/merge-duplicate-products.ts --apply # Merge products the sheet listed several times (scripts/data/merged-products.json): copies unpublished, URLs 308 → kept product (next.config.ts)
 ```
 
-**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `images-reviewed`, `duplicates`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact. Some manufacturer sites (Rigid) block GitHub runner IPs, so `images` can call working photos "broken" — check its report; `images-reviewed` instead writes `scripts/data/image-report-prod.json` (a report computed elsewhere: seed a local DB with the CI report's `before` lists, run the dry run, trim to changed products) via `--apply-report --report=…`, skipping products changed since. Dispatch one run at a time — a second queued run cancels the pending one.
+**Production data**: Supabase (TCP 5432) is not reachable from Claude cloud sessions. Run the data scripts from GitHub Actions → **Production data** (`.github/workflows/production-data.yml`, repo secret `DATABASE_URL`): pick a task (`content`, `blog`, `descriptions`, `images`, `images-reviewed`, `duplicates`, `translations`, `all`), leave *apply* unticked for a dry run. The image report lands in the job summary and as an artifact. Some manufacturer sites (Rigid) block GitHub runner IPs, so `images` can call working photos "broken" — check its report; `images-reviewed` instead writes `scripts/data/image-report-prod.json` (a report computed elsewhere: seed a local DB with the CI report's `before` lists, run the dry run, trim to changed products) via `--apply-report --report=…`, skipping products changed since. Dispatch one run at a time — a second queued run cancels the pending one.
 
 ## Stack
 
@@ -106,10 +106,11 @@ prisma/seed.ts         # Reference data seeder (brands, models, categories)
 
 1. Edit `prisma/schema.prisma`, then `npx prisma migrate dev --name <name>` against a **local** database: it writes `prisma/migrations/<timestamp>_<name>/migration.sql` and applies it. Run `npx prisma generate` after it. Commit both files.
 2. Keep the change additive (new nullable column, new table): the deployed code keeps running on the new schema until the new code is out. Dropping or renaming goes into a later PR, once no deployed code reads the old column.
-3. Check what production really has before touching it: the repository does not record it. Compare the columns of the tables you change with `schema.prisma`, and see whether the `_prisma_migrations` table exists and what it lists. The `translations` columns (`20261211080000_translations`) were added by running their SQL in Supabase, so that table may be missing or behind.
-4. With the owner's yes, run exactly the committed `migration.sql` against production in Supabase (SQL editor or the Supabase connector), **before** merging the code that needs it: a merge to `main` deploys at once. If `_prisma_migrations` exists there, record the migration with `npx prisma migrate resolve --applied <folder>`.
+3. A new table gets `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY;` in the same `migration.sql`, with no policies (create the file with `npx prisma migrate dev --create-only --name <name>`, add the line, then run `npx prisma migrate dev`). Supabase serves the `public` schema through its API; the site connects as the tables' owner, so it needs no policy. This is a precaution: a database event trigger already turns row level security on for every new table in production, and all current tables have it, but neither is recorded in this repository.
+4. Check what production really has before touching it: the repository does not record it. Compare the columns of the tables you change with `schema.prisma`, and see what `_prisma_migrations` lists. As of 2026-12-30 it lists only `20260315074443_init`: the `translations` columns (`20261211080000_translations`) were added by running their SQL in Supabase and are not recorded. Recording them (`npx prisma migrate resolve --applied 20261211080000_translations`) writes to production, so it needs the owner's yes.
+5. With the owner's yes, run exactly the committed `migration.sql` against production in Supabase (SQL editor or the Supabase connector), **before** merging the code that needs it: a merge to `main` deploys at once. Then record the migration with `npx prisma migrate resolve --applied <folder>`.
 
-Never run `prisma db push`, `prisma migrate dev`, `prisma migrate reset` or `prisma/seed.ts` (it deletes every table's rows first, leads included) with the production `DATABASE_URL`. `prisma migrate deploy` is for production only once step 3 shows that `_prisma_migrations` lists every migration already applied there.
+Never run `prisma db push`, `prisma migrate dev`, `prisma migrate reset` or `prisma/seed.ts` (it deletes every table's rows first, leads included) with the production `DATABASE_URL`. `prisma migrate deploy` is for production only once step 4 shows that `_prisma_migrations` lists every migration already applied there.
 
 ## Gotchas
 
@@ -142,6 +143,7 @@ NEXT_PUBLIC_META_PIXEL_ID # Meta Pixel (optional)
 GOOGLE_SITE_VERIFICATION  # Search Console HTML-tag token (optional; NEXT_GOOGLE_SITE_VERIFICATION — the name set on Vercel — and NEXT_PUBLIC_… also read)
 YANDEX_VERIFICATION       # Yandex.Webmaster token (optional; NEXT_PUBLIC_YANDEX_VERIFICATION also read)
 FIRECRAWL_API_KEY         # fix-product-images.ts fallback for 403 sites (optional)
+DEEPL_API_KEY             # scripts/translate-descriptions.ts only (optional)
 # Vercel Speed Insights (<SpeedInsights/> in app/[lang]/layout.tsx) needs no env var — enable it in the Vercel project
 # Vercel Web Analytics (<Analytics/> in app/[lang]/layout.tsx, admin excluded) needs no env var — enable "Web Analytics" in the Vercel project
 ADMIN_EMAIL               # Admin login email (optional, defaults to admin@baja.kz)
