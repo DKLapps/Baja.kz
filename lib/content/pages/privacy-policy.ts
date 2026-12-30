@@ -43,6 +43,8 @@ export const PAGE: Record<Locale, StaticPageContent> = {
 - Для выполнения заказа (передача данных транспортным компаниям для доставки)
 - По требованию законодательства Республики Казахстан
 
+Данные заявок хранит и обрабатывает по нашему поручению сервис баз данных Supabase, сайт размещён на платформе Vercel. Их серверы находятся за пределами Казахстана, в том числе в Индии. Посещаемость сайта мы измеряем с помощью Vercel Analytics и, если они подключены, Google Analytics и Meta Pixel.
+
 ## 5. Файлы cookie
 
 Сайт использует файлы cookie для обеспечения корректной работы, аналитики посещаемости и персонализации контента. Пользователь может отключить cookies в настройках браузера, однако это может повлиять на функциональность сайта.
@@ -67,7 +69,7 @@ export const PAGE: Record<Locale, StaticPageContent> = {
 - Email: info@baja.kz
 - Через форму обратной связи на странице «Контакты»
 
-*Дата последнего обновления: 1 марта 2026 г.*
+*Дата последнего обновления: 30 декабря 2026 г.*
 `,
   },
   kk: {
@@ -113,6 +115,8 @@ export const PAGE: Record<Locale, StaticPageContent> = {
 - Тапсырысты орындау үшін (жеткізу мақсатында деректерді тасымалдау компанияларына беру)
 - Қазақстан Республикасы заңнамасының талабы бойынша
 
+Өтінімдердің деректерін біздің тапсырмамыз бойынша Supabase дерекқор қызметі сақтайды және өңдейді, сайт Vercel платформасында орналасқан. Олардың серверлері Қазақстаннан тыс жерде, соның ішінде Үндістанда орналасқан. Сайтқа кірушілер санын Vercel Analytics және, қосылған болса, Google Analytics пен Meta Pixel арқылы өлшейміз.
+
 ## 5. Cookie файлдары
 
 Сайт дұрыс жұмыс істеуі, келушілерді талдау және мазмұнды жекелендіру үшін cookie файлдарын пайдаланады. Пайдаланушы браузер баптауларында cookies-ті өшіре алады, бірақ бұл сайттың жұмысына әсер етуі мүмкін.
@@ -137,7 +141,7 @@ export const PAGE: Record<Locale, StaticPageContent> = {
 - Email: info@baja.kz
 - «Байланыс» бетіндегі кері байланыс формасы арқылы
 
-*Соңғы жаңартылған күні: 2026 жылғы 1 наурыз.*
+*Соңғы жаңартылған күні: 2026 жылғы 30 желтоқсан.*
 `,
   },
   en: {
@@ -182,6 +186,8 @@ We do not share users' personal data with third parties, except:
 - To fulfil an order (passing data to carriers for delivery)
 - When required by the laws of the Republic of Kazakhstan
 
+Request data is stored and processed on our behalf by the database service Supabase, and the Site is hosted on Vercel. Their servers are outside Kazakhstan, including in India. We measure traffic with Vercel Analytics and, when enabled, Google Analytics and Meta Pixel.
+
 ## 5. Cookies
 
 The Site uses cookies to work properly, to measure traffic and to personalise content. You can disable cookies in your browser settings, but parts of the Site may then not work.
@@ -206,7 +212,7 @@ For questions about how your personal data is processed, contact us:
 - Email: info@baja.kz
 - Through the contact form on the "Contacts" page
 
-*Last updated: 1 March 2026.*
+*Last updated: 30 December 2026.*
 `,
   },
 };

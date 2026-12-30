@@ -1,11 +1,10 @@
 ---
-status: blocked
+status: done
 type: content
 priority: 2
 size: s
 created: 2026-12-30
 updated: 2026-12-30
-needs-owner: "a yes to publish the new wording of the privacy policy (section 4) in three languages"
 ---
 # Name the site's service providers in the privacy policy
 
