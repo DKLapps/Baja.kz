@@ -8,11 +8,12 @@ Auto parts catalog for US pickups/SUVs targeting Kazakhstan market. Russian-lang
 npm run dev          # Next.js dev server with Turbopack (port 3000)
 npm run build        # prisma generate + next build
 npm run lint         # ESLint (flat config, eslint-config-next 16)
+npm test             # node:test through tsx: lib/ and server/ *.test.ts; needs a local DATABASE_URL (writes rows)
 npx prisma migrate dev # Local database only: apply prisma/migrations (see Changing the database schema)
 npx prisma studio    # Database GUI (port 5555)
 ```
 
-Every pull request and every push to `main` or `claude/**` runs `.github/workflows/ci.yml`: migrations on an empty database, type check, lint, build. It uses no secrets; merge only when it is green.
+Every pull request and every push to `main` or `claude/**` runs `.github/workflows/ci.yml`: migrations on an empty database, type check, lint, tests, build. It uses no secrets; merge only when it is green.
 
 ### Products and photos
 
@@ -138,6 +139,8 @@ Never run `prisma db push`, `prisma migrate dev`, `prisma migrate reset` or `pri
 DATABASE_URL              # PostgreSQL connection string
 NEXT_PUBLIC_SITE_URL      # Site URL (http://localhost:3000 for dev)
 WHATSAPP_PHONE            # WhatsApp number for lead gen
+TELEGRAM_BOT_TOKEN        # New-lead notification (optional, Production only; off unless both are set, docs/domains/leads.md)
+TELEGRAM_CHAT_ID          # Chat the bot writes to
 NEXT_PUBLIC_GA_ID         # Google Analytics (optional)
 NEXT_PUBLIC_META_PIXEL_ID # Meta Pixel (optional)
 GOOGLE_SITE_VERIFICATION  # Search Console HTML-tag token (optional; NEXT_GOOGLE_SITE_VERIFICATION — the name set on Vercel — and NEXT_PUBLIC_… also read)

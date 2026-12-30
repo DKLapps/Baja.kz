@@ -33,6 +33,7 @@ export function InquiryStatusSelect({
       <option value="new">Новая</option>
       <option value="in_progress">В работе</option>
       <option value="closed">Закрыта</option>
+      <option value="spam">Спам</option>
     </select>
   );
 }

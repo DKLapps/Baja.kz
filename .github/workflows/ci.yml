@@ -1,4 +1,4 @@
-# Checks the code: migrations, types, lint, build. Docs are checked by standard.yml.
+# Checks the code: migrations, types, lint, tests, build. Docs are checked by standard.yml.
 # Uses no secrets: the build talks to an empty throwaway PostgreSQL in the job. Every other
 # variable the site reads (CLAUDE.md, "Environment Variables") is optional at build time.
 name: CI
@@ -64,6 +64,11 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
+
+      # The tests write to the job's own database
+      - name: Tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
 
       # The database is empty, so product, model and brand pages are not prerendered here
       - name: Build
